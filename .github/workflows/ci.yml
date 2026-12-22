@@ -1,0 +1,78 @@
+name: ci
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14.6"]
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: uv sync --extra dev
+      - name: CLI smoke
+        run: uv run askme --version
+      - name: JavaScript syntax
+        run: |
+          for f in \
+            src/askme/web/i18n/runtime.js \
+            src/askme/web/workbench-graph-core.js \
+            src/askme/web/workbench-results.js \
+            src/askme/web/workbench-learning.js \
+            src/askme/web/workbench-math.js \
+            src/askme/web/workbench.js; do
+            node --check "$f"
+          done
+      - name: Integration copies match skill source
+        run: uv run python scripts/sync_integrations.py --check
+      - name: i18n checks
+        run: uv run python scripts/check_i18n.py
+      - name: Documentation checks
+        run: uv run python scripts/docs_check.py
+      - name: Privacy scan
+        run: uv run python scripts/privacy_scan.py
+      - name: KaTeX content checks
+        run: uv run python scripts/check_katex_content.py --self-test
+      - name: Tests
+        run: uv run pytest -o addopts="" -q
+
+  wheel-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14.6"
+      - name: Build wheel and sdist
+        run: uv build
+      - name: Verify sdist contents
+        run: |
+          if tar -tzf dist/askme-*.tar.gz | grep -E '(^|/)docs/(internal|phase-0|askme_v1_1_package)/|(^|/)scratch/|workbench-i18n\.js$|src/askme/web/(index\.html|app\.js|style\.css)$'; then
+            echo "sdist contains forbidden historical/internal or legacy files" >&2
+            exit 1
+          fi
+      - name: Install wheel in clean venv and smoke serve + MCP
+        run: uv run python scripts/wheel_smoke.py

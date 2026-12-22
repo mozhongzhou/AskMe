@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://askme.local/schemas/result-claim.v1.schema.json",
+  "title": "AskMe Result Claim v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "result_claim_id", "result_artifact_id", "result_request_id",
+    "snapshot_id", "section", "claim_text", "claim_kind", "source_refs_json",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "result_claim_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "result_artifact_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "result_request_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "snapshot_id": { "type": "string", "pattern": "^snap_[0-9a-f]{32}$" },
+    "section": {
+      "enum": [
+        "TASK_RESTATEMENT", "EVIDENCE_SUPPORTED", "USER_PREFERENCES",
+        "USER_CONSTRAINTS", "ASSUMPTIONS", "OPEN_QUESTIONS",
+        "CONFLICTS_AND_CONDITIONS", "RECOMMENDATIONS", "NEXT_STEPS",
+        "SOURCES_AND_VERSIONS"
+      ]
+    },
+    "claim_text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "claim_kind": { "enum": ["EVIDENCE", "PREFERENCE", "ASSUMPTION", "OPEN_QUESTION", "RECOMMENDATION"] },
+    "source_refs_json": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(answer|analysis|info_version):[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$" }
+    },
+    "confidence_label": { "type": ["string", "null"], "maxLength": 32 },
+    "verification_label": { "type": ["string", "null"], "maxLength": 32 },
+    "created_at": { "type": "string", "format": "date-time" }
+  }
+}

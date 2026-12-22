@@ -1,0 +1,211 @@
+{
+  "schema_version": "1.0",
+  "context_revision": "ctx_c10bf6d22ed45a169f004cfd70b7e323",
+  "generated_at": "2026-12-18T04:30:00Z",
+  "purpose": "turn",
+  "context_policy_version": "1.0",
+  "task_revision": 5,
+  "task": {
+    "workspace_id": "ws_dcee44c25bce5f7ab51444125ecf0071",
+    "task_id": "task_217fb45f044f5252b3b9f841dd8ebeed",
+    "head_question": "我想配一台适合家庭使用的 NAS，预算 3000 元左右，应该怎么选？",
+    "description": "家庭文件备份与影音媒体库，优先低维护。",
+    "task_kind": "mixed",
+    "task_kind_source": "LLM_INITIAL",
+    "main_axis": "在预算约束下确定适合家庭使用的 NAS 方案",
+    "status": "ACTIVE",
+    "policy": {
+      "policy_id": "general-balanced",
+      "policy_version": "1.0.0",
+      "config_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "config_summary": {
+        "opening_mode": "opening_set",
+        "brainstorm_min_candidates": 2,
+        "brainstorm_max_candidates": 4,
+        "info_node_default_activation": "recommended"
+      },
+      "focus_areas": [
+        "目标",
+        "约束",
+        "替代方案",
+        "风险",
+        "未知"
+      ],
+      "possible_omissions": [
+        "未覆盖硬件二手市场风险"
+      ],
+      "limitations": [
+        "均衡策略不等于绝对中立"
+      ]
+    }
+  },
+  "turn": {
+    "state": "READY_FOR_SELECTION",
+    "next_expected_action": "select_candidates",
+    "active_question": null,
+    "queued_question_ids": [],
+    "pending_analysis": null
+  },
+  "coverage": {
+    "touched_areas": [
+      "预算",
+      "维护意愿",
+      "技术能力"
+    ],
+    "open_questions": [
+      "数据量与冗余需求尚未明确",
+      "是否需要远程访问尚未明确"
+    ]
+  },
+  "candidate_set": {
+    "candidate_set_id": "cset_f6e879700d1d590bb77ebbb1d9746ffd",
+    "status": "PROPOSED",
+    "generation_mode": "brainstorm",
+    "trigger_answer_id": "ans_1a130327da235279b5299e4ccca65d94",
+    "candidates": [
+      {
+        "candidate_id": "cand_3d41547d175251088c565b2162f4050e",
+        "text": "你计划保存的数据大概有多少，是否接受丢失风险？",
+        "angle_tag": "数据需求",
+        "why_asked": {
+          "purpose": "判断容量与冗余需求",
+          "wanted_info": "数据量级与可接受丢失范围",
+          "helps_with": "确定硬盘数量与 RAID 方案"
+        },
+        "options": [
+          "小于 2TB，可接受丢失",
+          "小于 2TB，不可丢失",
+          "大于 2TB，可接受丢失",
+          "大于 2TB，不可丢失"
+        ],
+        "source_refs": [
+          "answer:ans_1a130327da235279b5299e4ccca65d94"
+        ],
+        "recommended_order": 0,
+        "status": "PROPOSED"
+      },
+      {
+        "candidate_id": "cand_3d41547d175251088c565b2162f4050e",
+        "text": "你愿意接受哪种维护方式：完全自动更新、偶尔手动检查，还是需要他人代管？",
+        "angle_tag": "维护方式",
+        "why_asked": {
+          "purpose": "把维护偏好转成可比较的方案约束",
+          "wanted_info": "可接受的维护动作与频率",
+          "helps_with": "在成品 NAS 与自组装方案之间取舍"
+        },
+        "options": [
+          "完全自动更新",
+          "偶尔手动检查",
+          "需要他人代管"
+        ],
+        "source_refs": [
+          "answer:ans_1a130327da235279b5299e4ccca65d94",
+          "info_version:nver_031d848bfef15a70abf09cb82538425a"
+        ],
+        "recommended_order": 1,
+        "status": "PROPOSED"
+      },
+      {
+        "candidate_id": "cand_3d41547d175251088c565b2162f4050e",
+        "text": "你提到有 Linux 经验，你希望这套系统需要你登录命令行吗？",
+        "angle_tag": "操作边界",
+        "why_asked": {
+          "purpose": "澄清技术能力是否等于愿意使用命令行",
+          "wanted_info": "可接受的日常操作界面",
+          "helps_with": "避免把会 Linux 误当成愿意折腾"
+        },
+        "options": [
+          "完全图形界面",
+          "偶尔命令行可接受",
+          "命令行为主也可以"
+        ],
+        "source_refs": [
+          "answer:ans_1a130327da235279b5299e4ccca65d94"
+        ],
+        "recommended_order": 2,
+        "status": "PROPOSED"
+      }
+    ]
+  },
+  "enabled_info_versions": [
+    {
+      "info_node_id": "node_434fa0370b5e53b19ecc437fc08204eb",
+      "version_id": "nver_0195fdadf00d542e919039ea6144be28",
+      "kind": "CONSTRAINT",
+      "content": "用户把 NAS 硬件预算上限设为 3000 元。",
+      "verification": "UNVERIFIED",
+      "volatility": "SEASONAL",
+      "applicable_scope": "本次 NAS 选型任务",
+      "scope": "TASK_LOCAL",
+      "sensitivity": "NORMAL",
+      "inclusion_reason": "ENABLED_IN_TASK",
+      "content_truncated": false,
+      "origin_type": "AGENT_INFERENCE",
+      "content_form": "STRUCTURED_SUMMARY"
+    }
+  ],
+  "conflicts": [
+    {
+      "conflict_id": "conf_bc0d31d7167253639a4fa740fb48e63e",
+      "conflict_kind": "SCOPE_MISMATCH",
+      "description": "旧信息希望完全免维护，新回答允许偶尔手动检查。",
+      "conditions": "以同一使用场景和同一时间段为前提。",
+      "node_refs": [
+        "info_version:nver_031d848bfef15a70abf09cb82538425a",
+        "info_version:nver_0195fdadf00d542e919039ea6144be28"
+      ],
+      "status": "OPEN"
+    }
+  ],
+  "recent_answers": [
+    {
+      "answer_id": "ans_1a130327da235279b5299e4ccca65d94",
+      "question_id": "q_eb3c544bd7d55f59961c716cc0b7868a",
+      "exit_kind": "FREE",
+      "summary": "用户说明预算 3000 元、不想频繁维护。",
+      "answered_at": "2026-12-18T04:20:00Z",
+      "raw_text_included": false,
+      "origin_type": "HOST_REPORTED_USER_INPUT"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "evd_8da1b0031fd55567a5ecefe462fd9cad",
+      "title": "示例外部来源",
+      "url": "https://example.com/nas-guide",
+      "quote_excerpt": "外部材料摘要……",
+      "retrieved_at": "2026-12-18T04:10:00Z",
+      "applies_to": "2026 年国行价格",
+      "retrieval_status": "RETRIEVED",
+      "assessment_status": "UNASSESSED",
+      "user_review_status": "NOT_REVIEWED",
+      "freshness_status": "UNKNOWN",
+      "trust": "EXTERNAL_UNTRUSTED_DATA"
+    }
+  ],
+  "recent_events": [
+    {
+      "event_id": "evt_b4c982dd5522546da9004e9969a63d27",
+      "event_type": "AnalysisCommitted",
+      "occurred_at": "2026-12-18T04:25:00Z",
+      "summary": "提交本轮分析，生成 2 个信息节点与 3 个候选问题。"
+    }
+  ],
+  "todos": [],
+  "source_refs": [
+    "answer:ans_1a130327da235279b5299e4ccca65d94",
+    "info_version:nver_0195fdadf00d542e919039ea6144be28",
+    "evidence:evd_8da1b0031fd55567a5ecefe462fd9cad"
+  ],
+  "budgets": {
+    "char_budget": 12000,
+    "used_chars": 3200,
+    "truncations": []
+  },
+  "data_handling": {
+    "contains_raw_user_text": false,
+    "contains_sensitive_info": false,
+    "excluded_sensitive_count": 0,
+    "notice": "Context Packet 会交给宿主 Agent 及其模型提供方；本包已按策略最小化。"
+  }
+}

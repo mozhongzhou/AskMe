@@ -1,0 +1,1000 @@
+{
+  "catalog_version": "1.1",
+  "schema_version": 1,
+  "description": "AskMe 领域事件目录。事件是追加式审计历史；payload 只放结构 ID 与低敏状态，不复制用户原话、InfoNode 正文或反馈摘要。来源/确认以独立字段记录，不混入单一来源枚举。",
+  "envelope_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://askme.local/schemas/domain-event.v1.schema.json",
+    "title": "AskMe DomainEvent envelope v1",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "event_id",
+      "workspace_id",
+      "task_id",
+      "task_seq",
+      "event_type",
+      "schema_version",
+      "aggregate_revision",
+      "occurred_at",
+      "actor_type",
+      "actor_id",
+      "source_channel",
+      "source_ref",
+      "correlation_id",
+      "causation_id",
+      "payload"
+    ],
+    "properties": {
+      "event_id": {
+        "type": "string",
+        "pattern": "^evt_[0-9a-f]{32}$"
+      },
+      "workspace_id": {
+        "type": "string",
+        "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+      },
+      "task_id": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "pattern": "^task_[0-9a-f]{32}$"
+      },
+      "task_seq": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "event_type": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "schema_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "aggregate_revision": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "occurred_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "actor_type": {
+        "enum": [
+          "PANEL_USER",
+          "CLI_USER",
+          "HOST_AGENT",
+          "TOOL_ADAPTER",
+          "SYSTEM"
+        ]
+      },
+      "actor_id": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 128
+      },
+      "source_channel": {
+        "enum": [
+          "panel",
+          "cli",
+          "mcp",
+          "tool_adapter",
+          "system"
+        ]
+      },
+      "source_ref": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 256
+      },
+      "correlation_id": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 128
+      },
+      "causation_id": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 128
+      },
+      "payload": {
+        "type": "object"
+      }
+    }
+  },
+  "event_types": {
+    "WorkspaceCreated": {
+      "phase": "P1",
+      "description": "工作区创建。",
+      "required": [
+        "workspace_id"
+      ],
+      "allowed": [
+        "workspace_id"
+      ]
+    },
+    "TaskCreated": {
+      "phase": "P1",
+      "description": "任务创建，绑定初始策略。",
+      "required": [
+        "task_revision_id",
+        "policy_binding_id",
+        "policy_id",
+        "policy_version",
+        "config_hash",
+        "task_kind",
+        "task_kind_source"
+      ],
+      "allowed": [
+        "task_revision_id",
+        "policy_binding_id",
+        "policy_id",
+        "policy_version",
+        "config_hash",
+        "task_kind",
+        "task_kind_source"
+      ]
+    },
+    "TaskKindCorrected": {
+      "phase": "P1",
+      "description": "用户纠正任务类型；旧判断保留在 TaskRevision。",
+      "required": [
+        "task_revision_id",
+        "from_kind",
+        "to_kind",
+        "source"
+      ],
+      "allowed": [
+        "task_revision_id",
+        "from_kind",
+        "to_kind",
+        "source"
+      ]
+    },
+    "TaskDescriptionRevised": {
+      "phase": "P2",
+      "description": "任务描述或主轴修订。",
+      "required": [
+        "task_revision_id",
+        "changed_fields"
+      ],
+      "allowed": [
+        "task_revision_id",
+        "changed_fields"
+      ]
+    },
+    "PolicyBound": {
+      "phase": "P1",
+      "description": "任务绑定主策略包。",
+      "required": [
+        "binding_id",
+        "policy_id",
+        "policy_version",
+        "config_hash",
+        "previous_binding_id"
+      ],
+      "allowed": [
+        "binding_id",
+        "policy_id",
+        "policy_version",
+        "config_hash",
+        "previous_binding_id"
+      ]
+    },
+    "PolicySwitchProposed": {
+      "phase": "P2",
+      "description": "提出策略切换，创建确认挑战。",
+      "required": [
+        "challenge_id",
+        "from_policy_id",
+        "to_policy_id"
+      ],
+      "allowed": [
+        "challenge_id",
+        "from_policy_id",
+        "to_policy_id"
+      ]
+    },
+    "PolicySwitchConfirmed": {
+      "phase": "P2",
+      "description": "用户确认策略切换。",
+      "required": [
+        "challenge_id",
+        "decision"
+      ],
+      "allowed": [
+        "challenge_id",
+        "decision"
+      ]
+    },
+    "PolicySwitched": {
+      "phase": "P2",
+      "description": "策略切换生效，旧绑定标记 superseded。",
+      "required": [
+        "binding_id",
+        "policy_id",
+        "policy_version",
+        "config_hash",
+        "previous_binding_id",
+        "challenge_id",
+        "confirmation_basis"
+      ],
+      "allowed": [
+        "binding_id",
+        "policy_id",
+        "policy_version",
+        "config_hash",
+        "previous_binding_id",
+        "challenge_id",
+        "confirmation_basis"
+      ]
+    },
+    "CandidateSetGenerated": {
+      "phase": "P1",
+      "description": "候选问题组已生成；未选候选不是正式问题。",
+      "required": [
+        "candidate_set_id",
+        "generation_mode",
+        "trigger_answer_id",
+        "source_analysis_id",
+        "candidate_ids"
+      ],
+      "allowed": [
+        "candidate_set_id",
+        "generation_mode",
+        "trigger_answer_id",
+        "source_analysis_id",
+        "candidate_ids"
+      ]
+    },
+    "CandidateSelected": {
+      "phase": "P1",
+      "description": "用户选择候选并激活正式问题节点。",
+      "required": [
+        "candidate_set_id",
+        "candidate_ids",
+        "question_ids"
+      ],
+      "allowed": [
+        "candidate_set_id",
+        "candidate_ids",
+        "question_ids"
+      ]
+    },
+    "CandidateDeferred": {
+      "phase": "P1",
+      "description": "候选延后，不自动展开。",
+      "required": [
+        "candidate_set_id",
+        "candidate_ids"
+      ],
+      "allowed": [
+        "candidate_set_id",
+        "candidate_ids"
+      ]
+    },
+    "CandidateDismissed": {
+      "phase": "P2",
+      "description": "候选关闭。",
+      "required": [
+        "candidate_set_id",
+        "candidate_ids"
+      ],
+      "allowed": [
+        "candidate_set_id",
+        "candidate_ids"
+      ]
+    },
+    "CandidateSetExpired": {
+      "phase": "P2",
+      "description": "候选组过期。",
+      "required": [
+        "candidate_set_id"
+      ],
+      "allowed": [
+        "candidate_set_id"
+      ]
+    },
+    "QuestionActivated": {
+      "phase": "P1",
+      "description": "问题节点进入正式访谈；同一 Branch 同时只有一个 ACTIVE（多 Branch 可并行）。",
+      "required": [
+        "question_id",
+        "candidate_id",
+        "parent_question_id",
+        "queue_position"
+      ],
+      "allowed": [
+        "question_id",
+        "candidate_id",
+        "parent_question_id",
+        "queue_position",
+        "branch_id"
+      ]
+    },
+    "QuestionClosed": {
+      "phase": "P2",
+      "description": "问题节点关闭。",
+      "required": [
+        "question_id",
+        "reason_code"
+      ],
+      "allowed": [
+        "question_id",
+        "reason_code"
+      ]
+    },
+    "AnswerSubmitted": {
+      "phase": "P1",
+      "description": "原始回答已保存；不保存原话副本。",
+      "required": [
+        "answer_id",
+        "analysis_id",
+        "question_id",
+        "exit_kind",
+        "content_quality",
+        "has_text",
+        "origin_type"
+      ],
+      "allowed": [
+        "answer_id",
+        "analysis_id",
+        "question_id",
+        "exit_kind",
+        "content_quality",
+        "has_text",
+        "origin_type"
+      ]
+    },
+    "AnswerSkipped": {
+      "phase": "P1",
+      "description": "以 SKIP 出口提交的回答。",
+      "required": [
+        "answer_id",
+        "analysis_id",
+        "question_id",
+        "content_quality",
+        "has_text",
+        "skip_reason_present",
+        "origin_type"
+      ],
+      "allowed": [
+        "answer_id",
+        "analysis_id",
+        "question_id",
+        "content_quality",
+        "has_text",
+        "skip_reason_present",
+        "origin_type"
+      ]
+    },
+    "AnswerRevised": {
+      "phase": "P2",
+      "description": "追加 AnswerRevision；不改写原 Answer。",
+      "required": [
+        "answer_id",
+        "answer_revision_id",
+        "changed_fields"
+      ],
+      "allowed": [
+        "answer_id",
+        "answer_revision_id",
+        "changed_fields"
+      ]
+    },
+    "AnalysisAttemptRejected": {
+      "phase": "P1",
+      "description": "一次分析提交被拒；不写业务投影。",
+      "required": [
+        "analysis_id",
+        "answer_id",
+        "attempt_no",
+        "error_code"
+      ],
+      "allowed": [
+        "analysis_id",
+        "answer_id",
+        "attempt_no",
+        "error_code"
+      ]
+    },
+    "AnalysisCommitted": {
+      "phase": "P1",
+      "description": "分析事务提交成功。",
+      "required": [
+        "analysis_id",
+        "answer_id",
+        "analysis_schema_version",
+        "runtime_record_id",
+        "info_node_ids_created",
+        "version_ids_created",
+        "relation_ids",
+        "conflict_ids",
+        "premise_check_ids",
+        "candidate_set_id",
+        "checkpoint_id"
+      ],
+      "allowed": [
+        "analysis_id",
+        "answer_id",
+        "analysis_schema_version",
+        "runtime_record_id",
+        "info_node_ids_created",
+        "version_ids_created",
+        "relation_ids",
+        "conflict_ids",
+        "premise_check_ids",
+        "candidate_set_id",
+        "checkpoint_id",
+        "candidates_suppressed"
+      ]
+    },
+    "AnalysisAbandoned": {
+      "phase": "P2",
+      "description": "显式放弃待处理分析；Answer 原话保留。",
+      "required": [
+        "analysis_id",
+        "answer_id",
+        "reason_code"
+      ],
+      "allowed": [
+        "analysis_id",
+        "answer_id",
+        "reason_code"
+      ]
+    },
+    "InfoNodeCreated": {
+      "phase": "P1",
+      "description": "新信息节点及其首个版本。",
+      "required": [
+        "info_node_id",
+        "version_id",
+        "kind",
+        "scope",
+        "sensitivity",
+        "origin_type",
+        "content_form"
+      ],
+      "allowed": [
+        "info_node_id",
+        "version_id",
+        "kind",
+        "scope",
+        "sensitivity",
+        "origin_type",
+        "content_form"
+      ]
+    },
+    "InfoNodeVersionCreated": {
+      "phase": "P1",
+      "description": "不可变新版本；旧版本保留。",
+      "required": [
+        "info_node_id",
+        "version_id",
+        "version_no",
+        "created_by_analysis_id",
+        "change_reason_code",
+        "origin_type",
+        "content_form"
+      ],
+      "allowed": [
+        "info_node_id",
+        "version_id",
+        "version_no",
+        "created_by_analysis_id",
+        "change_reason_code",
+        "origin_type",
+        "content_form"
+      ]
+    },
+    "InfoNodePromoted": {
+      "phase": "P2",
+      "description": "节点晋升为 Workspace 可复用；需用户确认。",
+      "required": [
+        "info_node_id",
+        "version_id",
+        "challenge_id",
+        "promoted_by_actor_type",
+        "confirmation_basis"
+      ],
+      "allowed": [
+        "info_node_id",
+        "version_id",
+        "challenge_id",
+        "promoted_by_actor_type",
+        "confirmation_basis"
+      ]
+    },
+    "InfoNodeArchived": {
+      "phase": "P2",
+      "description": "节点归档（不物理删除）。",
+      "required": [
+        "info_node_id"
+      ],
+      "allowed": [
+        "info_node_id"
+      ]
+    },
+    "InfoReferenceCreated": {
+      "phase": "P1",
+      "description": "任务引用某个固定 InfoNodeVersion。",
+      "required": [
+        "info_node_id",
+        "info_node_version_id",
+        "activation_state",
+        "activation_reason"
+      ],
+      "allowed": [
+        "info_node_id",
+        "info_node_version_id",
+        "activation_state",
+        "activation_reason"
+      ]
+    },
+    "InfoReferenceEnabled": {
+      "phase": "P1",
+      "description": "任务级引用启用或确认生效。",
+      "required": [
+        "info_node_id",
+        "info_node_version_id",
+        "reason_code"
+      ],
+      "allowed": [
+        "info_node_id",
+        "info_node_version_id",
+        "reason_code",
+        "confirmation_basis"
+      ]
+    },
+    "InfoReferenceDisabled": {
+      "phase": "P1",
+      "description": "任务级引用停用；只影响未来。",
+      "required": [
+        "info_node_id",
+        "info_node_version_id",
+        "reason_code"
+      ],
+      "allowed": [
+        "info_node_id",
+        "info_node_version_id",
+        "reason_code",
+        "confirmation_basis"
+      ]
+    },
+    "InfoReferenceVersionAdvanced": {
+      "phase": "P1",
+      "description": "任务引用显式推进到新版本；其它任务引用不变。",
+      "required": [
+        "info_node_id",
+        "from_version_id",
+        "to_version_id",
+        "reason_code"
+      ],
+      "allowed": [
+        "info_node_id",
+        "from_version_id",
+        "to_version_id",
+        "reason_code",
+        "confirmation_basis"
+      ]
+    },
+    "RelationCreated": {
+      "phase": "P1",
+      "description": "信息关系创建。",
+      "required": [
+        "relation_id",
+        "from_type",
+        "from_id",
+        "to_type",
+        "to_id",
+        "relation",
+        "support_level"
+      ],
+      "allowed": [
+        "relation_id",
+        "from_type",
+        "from_id",
+        "to_type",
+        "to_id",
+        "relation",
+        "support_level"
+      ]
+    },
+    "EvidenceAttached": {
+      "phase": "P2",
+      "description": "外部证据已记录；引用内容不复制进事件。",
+      "required": [
+        "evidence_id",
+        "tool_call_id",
+        "tool_name",
+        "retrieval_status"
+      ],
+      "allowed": [
+        "evidence_id",
+        "tool_call_id",
+        "tool_name",
+        "retrieval_status"
+      ]
+    },
+    "EvidenceAssessed": {
+      "phase": "P2",
+      "description": "证据评估/审阅/时效状态变化。",
+      "required": [
+        "evidence_id",
+        "assessment_status",
+        "freshness_status",
+        "user_review_status"
+      ],
+      "allowed": [
+        "evidence_id",
+        "assessment_status",
+        "freshness_status",
+        "user_review_status"
+      ]
+    },
+    "ConflictCreated": {
+      "phase": "P1",
+      "description": "疑似冲突已创建；两端保留，不静默择一。",
+      "required": [
+        "conflict_id",
+        "conflict_kind",
+        "node_ref_count",
+        "analysis_id"
+      ],
+      "allowed": [
+        "conflict_id",
+        "conflict_kind",
+        "node_ref_count",
+        "analysis_id"
+      ]
+    },
+    "ConflictResolved": {
+      "phase": "P2",
+      "description": "冲突状态/用户解释更新。",
+      "required": [
+        "conflict_id",
+        "new_status",
+        "resolution_kind"
+      ],
+      "allowed": [
+        "conflict_id",
+        "new_status",
+        "resolution_kind"
+      ]
+    },
+    "TodoCreated": {
+      "phase": "P1",
+      "description": "待办创建。",
+      "required": [
+        "todo_id",
+        "kind",
+        "target_type",
+        "target_id",
+        "expires_at"
+      ],
+      "allowed": [
+        "todo_id",
+        "kind",
+        "target_type",
+        "target_id",
+        "expires_at"
+      ]
+    },
+    "TodoResolved": {
+      "phase": "P1",
+      "description": "待办完成；带幂等键。",
+      "required": [
+        "todo_id",
+        "resolution_code"
+      ],
+      "allowed": [
+        "todo_id",
+        "resolution_code"
+      ]
+    },
+    "TodoCancelled": {
+      "phase": "P1",
+      "description": "待办取消。",
+      "required": [
+        "todo_id",
+        "reason_code"
+      ],
+      "allowed": [
+        "todo_id",
+        "reason_code"
+      ]
+    },
+    "TodoExpired": {
+      "phase": "P1",
+      "description": "待办过期。",
+      "required": [
+        "todo_id"
+      ],
+      "allowed": [
+        "todo_id"
+      ]
+    },
+    "TaskPaused": {
+      "phase": "P1",
+      "description": "任务暂停。",
+      "required": [
+        "reason_code"
+      ],
+      "allowed": [
+        "reason_code"
+      ]
+    },
+    "TaskResumed": {
+      "phase": "P1",
+      "description": "任务恢复。",
+      "required": [],
+      "allowed": []
+    },
+    "StageSummaryCreated": {
+      "phase": "P2",
+      "description": "阶段小结或收敛草稿创建；不改 Task 状态。",
+      "required": [
+        "stage_summary_id",
+        "kind",
+        "version_no",
+        "summary_status"
+      ],
+      "allowed": [
+        "stage_summary_id",
+        "kind",
+        "version_no",
+        "summary_status"
+      ]
+    },
+    "TaskConverged": {
+      "phase": "P2",
+      "description": "用户确认阶段性收敛。",
+      "required": [
+        "stage_summary_id",
+        "version_no"
+      ],
+      "allowed": [
+        "stage_summary_id",
+        "version_no",
+        "confirmation_basis"
+      ]
+    },
+    "TaskCompleted": {
+      "phase": "P2",
+      "description": "用户显式完成任务。",
+      "required": [],
+      "allowed": []
+    },
+    "TaskArchived": {
+      "phase": "P2",
+      "description": "用户显式归档任务。",
+      "required": [],
+      "allowed": []
+    },
+    "TaskPurged": {
+      "phase": "P2",
+      "description": "任务内容硬删除后的最小墓碑；不保存内容哈希。",
+      "required": [],
+      "allowed": []
+    },
+    "ExportCreated": {
+      "phase": "P1",
+      "description": "导出产物生成。",
+      "required": [
+        "export_artifact_id",
+        "format",
+        "preset",
+        "include_raw_quotes",
+        "task_revision"
+      ],
+      "allowed": [
+        "export_artifact_id",
+        "format",
+        "preset",
+        "include_raw_quotes",
+        "task_revision",
+        "confirmation_basis"
+      ]
+    },
+    "ExternalToolInvoked": {
+      "phase": "P2",
+      "description": "外部工具调用记录。",
+      "required": [
+        "external_call_id",
+        "tool_name",
+        "auth_level"
+      ],
+      "allowed": [
+        "external_call_id",
+        "tool_name",
+        "auth_level"
+      ]
+    },
+    "ExternalToolDenied": {
+      "phase": "P2",
+      "description": "外部工具调用被拒。",
+      "required": [
+        "tool_name",
+        "reason_code"
+      ],
+      "allowed": [
+        "tool_name",
+        "reason_code"
+      ]
+    },
+    "ConfirmationChallengeCreated": {
+      "phase": "P1",
+      "description": "高影响操作确认挑战创建。",
+      "required": [
+        "challenge_id",
+        "purpose",
+        "target_type",
+        "target_id",
+        "expires_at",
+        "operation_fingerprint"
+      ],
+      "allowed": [
+        "challenge_id",
+        "purpose",
+        "target_type",
+        "target_id",
+        "expires_at",
+        "operation_fingerprint"
+      ]
+    },
+    "ConfirmationChallengeResolved": {
+      "phase": "P1",
+      "description": "确认挑战被批准/拒绝/过期。",
+      "required": [
+        "challenge_id",
+        "decision",
+        "purpose",
+        "target_type",
+        "target_id",
+        "operation_fingerprint",
+        "confirmation_basis"
+      ],
+      "allowed": [
+        "challenge_id",
+        "decision",
+        "purpose",
+        "target_type",
+        "target_id",
+        "operation_fingerprint",
+        "confirmation_basis"
+      ]
+    },
+    "BranchCreated": {
+      "phase": "P2",
+      "description": "多分支访谈创建新的 Branch。",
+      "required": [
+        "branch_id",
+        "origin_kind"
+      ],
+      "allowed": [
+        "branch_id",
+        "origin_kind",
+        "parent_branch_id",
+        "origin_question_id",
+        "origin_analysis_id",
+        "origin_candidate_id",
+        "label",
+        "angle_tag"
+      ]
+    },
+    "AnalysisCancelled": {
+      "phase": "P2",
+      "description": "未终态 Analysis 被显式取消，并解析 Result Barrier。",
+      "required": [
+        "analysis_id",
+        "answer_id",
+        "reason_code"
+      ],
+      "allowed": [
+        "analysis_id",
+        "answer_id",
+        "reason_code"
+      ]
+    },
+    "ResultRequested": {
+      "phase": "P2",
+      "description": "用户请求生成最终成果；等待未终态 Analysis 或已排队。",
+      "required": [
+        "result_request_id",
+        "status"
+      ],
+      "allowed": [
+        "result_request_id",
+        "status",
+        "snapshot_id",
+        "work_item_id"
+      ]
+    },
+    "ResultQueued": {
+      "phase": "P2",
+      "description": "Result Barrier 全部解除并固定不可变快照。",
+      "required": [
+        "result_request_id",
+        "snapshot_id",
+        "work_item_id"
+      ],
+      "allowed": [
+        "result_request_id",
+        "snapshot_id",
+        "work_item_id",
+        "base_graph_revision"
+      ]
+    },
+    "ResultArtifactCreated": {
+      "phase": "P2",
+      "description": "Host 提交最终成果，生成版本化不可变 ResultArtifact。",
+      "required": [
+        "result_artifact_id",
+        "result_request_id",
+        "version_no"
+      ],
+      "allowed": [
+        "result_artifact_id",
+        "result_request_id",
+        "version_no",
+        "snapshot_id"
+      ]
+    },
+    "ResultRequestStale": {
+      "phase": "P2",
+      "description": "Result 基准期间语义图谱变化，请求标记 STALE。",
+      "required": [
+        "result_request_id",
+        "reason_code"
+      ],
+      "allowed": [
+        "result_request_id",
+        "reason_code"
+      ]
+    },
+    "TaskInterviewModeChanged": {
+      "required": [
+        "from_mode",
+        "to_mode"
+      ],
+      "allowed": [
+        "from_mode",
+        "to_mode"
+      ],
+      "description": "Task interview mode switched between brainstorm and deliberation from the Panel.",
+      "phase": "P2"
+    },
+    "QuestionRelationCreated": {
+      "phase": "P2",
+      "description": "问题节点之间的语义关系创建（短标签由关系类型固定映射，rationale 仅在数据库中）。",
+      "required": [
+        "question_relation_id",
+        "from_question_id",
+        "to_question_id",
+        "relation",
+        "short_label"
+      ],
+      "allowed": [
+        "question_relation_id",
+        "from_question_id",
+        "to_question_id",
+        "relation",
+        "short_label"
+      ]
+    }
+  }
+}

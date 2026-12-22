@@ -1,0 +1,3234 @@
+{
+  "$comment": "AskMe MCP Tool Contracts v1.1。input_schema 对应工具参数；result_schema 对应成功响应的 result 字段；统一外层见 mcp-envelope.v1.schema.json。",
+  "catalog_version": "1.1",
+  "authority": "docs/contracts/mcp-tools.md + schemas/mcp-tools.v1.json (33 contract tools, 20 exposed)",
+  "runtime_note": "Phase 0 仅契约。Phase 1 MCP 服务器只注册 phase1_exposed=true 且实现并通过测试的工具；phase1_exposed=false 的工具是 non-runtime planned contract，不得注册给 Host。",
+  "tools": {
+    "askme_list_workspaces": {
+      "phase": "P1",
+      "kind": "read",
+      "description": "列出工作区。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          }
+        },
+        "required": [
+          "schema_version"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "workspace_id": {
+                  "type": "string",
+                  "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "workspace_id",
+                "name",
+                "created_at",
+                "updated_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "workspaces"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_list_tasks": {
+      "phase": "P1",
+      "kind": "read",
+      "description": "列出工作区的任务概要。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "status": {
+            "enum": [
+              "CREATED",
+              "ACTIVE",
+              "PAUSED",
+              "STAGE_CONVERGED",
+              "COMPLETED",
+              "ARCHIVED"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "schema_version",
+          "workspace_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/task_summary"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "tasks",
+          "next_cursor"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_get_task": {
+      "phase": "P1",
+      "kind": "read",
+      "description": "读取任务概况、当前回合状态与暂定产品配置。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "workspace_id",
+          "task_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "task_id": {
+                "type": "string",
+                "pattern": "^task_[0-9a-f]{32}$"
+              },
+              "workspace_id": {
+                "type": "string",
+                "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+              },
+              "head_question": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 4000
+              },
+              "task_kind": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64
+              },
+              "task_kind_source": {
+                "enum": [
+                  "USER_SPECIFIED",
+                  "LLM_INITIAL",
+                  "USER_CORRECTED",
+                  null
+                ]
+              },
+              "main_axis": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 2000
+              },
+              "status": {
+                "enum": [
+                  "CREATED",
+                  "ACTIVE",
+                  "PAUSED",
+                  "STAGE_CONVERGED",
+                  "COMPLETED",
+                  "ARCHIVED"
+                ]
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "policy_id": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "policy_version": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "config_hash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "current_question_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^q_[0-9a-f]{32}$"
+              },
+              "active_candidate_set_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^cset_[0-9a-f]{32}$"
+              },
+              "coverage": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "touched_areas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "open_questions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  }
+                },
+                "required": [
+                  "touched_areas",
+                  "open_questions"
+                ]
+              },
+              "current_question": {
+                "oneOf": [
+                  {
+                    "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/question_view"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pending_analysis": {
+                "oneOf": [
+                  {
+                    "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/analysis_summary"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "counts": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "open_candidate_sets": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "info_nodes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "open_conflicts": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "todos_pending": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "open_candidate_sets",
+                  "info_nodes",
+                  "open_conflicts",
+                  "todos_pending"
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "task_id",
+              "workspace_id",
+              "head_question",
+              "description",
+              "task_kind",
+              "task_kind_source",
+              "main_axis",
+              "status",
+              "revision",
+              "policy_id",
+              "policy_version",
+              "config_hash",
+              "current_question_id",
+              "active_candidate_set_id",
+              "coverage",
+              "current_question",
+              "pending_analysis",
+              "counts",
+              "created_at",
+              "updated_at"
+            ]
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          },
+          "provisional_settings": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "task",
+          "turn",
+          "provisional_settings"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_get_turn_context": {
+      "phase": "P1",
+      "kind": "read",
+      "description": "组装并返回本轮 Context Packet。只读；包含预算与来源引用。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "purpose": {
+            "enum": [
+              "turn",
+              "analysis",
+              "initial",
+              "candidate_selection",
+              "convergence",
+              "stage_summary",
+              "branch",
+              "question",
+              "work_item",
+              "result"
+            ]
+          },
+          "question_id": {
+            "type": "string",
+            "pattern": "^q_[0-9a-f]{32}$"
+          },
+          "branch_id": {
+            "type": "string",
+            "pattern": "^br_[0-9a-f]{32}$"
+          },
+          "work_item_id": {
+            "type": "string",
+            "pattern": "^wi_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "workspace_id",
+          "task_id"
+        ]
+      },
+      "result_schema": {
+        "$ref": "https://askme.local/schemas/context-packet.v1.schema.json"
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_list_info_nodes": {
+      "phase": "P2",
+      "kind": "read",
+      "description": "列出工作区/任务可见的信息节点。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "scope": {
+            "enum": [
+              "TASK_LOCAL",
+              "WORKSPACE_REUSABLE"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "schema_version",
+          "workspace_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/info_node_view"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_get_info_node": {
+      "phase": "P2",
+      "kind": "read",
+      "description": "读取单个信息节点、全部版本与任务引用。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "info_node_id": {
+            "type": "string",
+            "pattern": "^node_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "workspace_id",
+          "info_node_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "info_node": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/info_node_view"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/info_node_version_view"
+            }
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "task_id": {
+                  "type": "string",
+                  "pattern": "^task_[0-9a-f]{32}$"
+                },
+                "info_node_version_id": {
+                  "type": "string",
+                  "pattern": "^nver_[0-9a-f]{32}$"
+                },
+                "activation_state": {
+                  "enum": [
+                    "PENDING_CONFIRMATION",
+                    "ACTIVE",
+                    "DISABLED"
+                  ]
+                }
+              },
+              "required": [
+                "task_id",
+                "info_node_version_id",
+                "activation_state"
+              ]
+            }
+          }
+        },
+        "required": [
+          "info_node",
+          "versions",
+          "references"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_list_todos": {
+      "phase": "P2",
+      "kind": "read",
+      "description": "列出待办。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "DONE",
+              "CANCELLED",
+              "EXPIRED"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "schema_version",
+          "workspace_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "todos": {
+            "type": "array",
+            "items": {
+              "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/todo_view"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "todos",
+          "next_cursor"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_create_task": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "创建任务（必要时创建工作区）并绑定策略；默认 general-balanced。返回后应先提交首批候选问题。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "workspace_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "head_question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "task_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "policy_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "opening_mode": {
+            "enum": [
+              "anchor_then_expand",
+              "opening_set"
+            ]
+          },
+          "interview_mode": {
+            "enum": [
+              "brainstorm",
+              "deliberation"
+            ],
+            "description": "Interview mode; brainstorm (default) or deliberation (batch aggregate)."
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "head_question"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "workspace_created": {
+            "type": "boolean"
+          },
+          "task": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "task_id": {
+                "type": "string",
+                "pattern": "^task_[0-9a-f]{32}$"
+              },
+              "workspace_id": {
+                "type": "string",
+                "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+              },
+              "head_question": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 4000
+              },
+              "task_kind": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64
+              },
+              "task_kind_source": {
+                "enum": [
+                  "USER_SPECIFIED",
+                  "LLM_INITIAL",
+                  "USER_CORRECTED",
+                  null
+                ]
+              },
+              "main_axis": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 2000
+              },
+              "status": {
+                "enum": [
+                  "CREATED",
+                  "ACTIVE",
+                  "PAUSED",
+                  "STAGE_CONVERGED",
+                  "COMPLETED",
+                  "ARCHIVED"
+                ]
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "policy_id": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "policy_version": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "config_hash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "current_question_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^q_[0-9a-f]{32}$"
+              },
+              "active_candidate_set_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^cset_[0-9a-f]{32}$"
+              },
+              "coverage": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "touched_areas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "open_questions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 500
+                    }
+                  }
+                },
+                "required": [
+                  "touched_areas",
+                  "open_questions"
+                ]
+              },
+              "current_question": {
+                "oneOf": [
+                  {
+                    "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/question_view"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pending_analysis": {
+                "oneOf": [
+                  {
+                    "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/analysis_summary"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "counts": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "open_candidate_sets": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "info_nodes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "open_conflicts": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "todos_pending": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "open_candidate_sets",
+                  "info_nodes",
+                  "open_conflicts",
+                  "todos_pending"
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "task_id",
+              "workspace_id",
+              "head_question",
+              "description",
+              "task_kind",
+              "task_kind_source",
+              "main_axis",
+              "status",
+              "revision",
+              "policy_id",
+              "policy_version",
+              "config_hash",
+              "current_question_id",
+              "active_candidate_set_id",
+              "coverage",
+              "current_question",
+              "pending_analysis",
+              "counts",
+              "created_at",
+              "updated_at"
+            ]
+          },
+          "policy": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "policy_id": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "policy_version": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "config_hash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "policy_id",
+              "policy_version",
+              "config_hash"
+            ]
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          },
+          "provisional_settings": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "workspace_created",
+          "task",
+          "policy",
+          "turn",
+          "provisional_settings"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_commit_initial_candidates": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "提交首批候选问题组（initial）。普通调用只创建候选集等待用户选择；当请求带 OPENING work_item_id 时，服务端会激活全部首批问题并完成该工作项。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "candidates": {
+            "$ref": "https://askme.local/schemas/initial-candidates.v1.1.schema.json"
+          },
+          "work_item_id": {
+            "type": "string",
+            "pattern": "^wi_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "candidates"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "candidate_set": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/candidate_set_view"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "candidate_set",
+          "turn"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_submit_answer": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "立即保存用户原始回答（先存后析）。返回 analysis_status=ANALYSIS_PENDING 与新的 task revision。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "question_id": {
+            "type": "string",
+            "pattern": "^q_[0-9a-f]{32}$"
+          },
+          "exit_kind": {
+            "enum": [
+              "CHOICE",
+              "FREE",
+              "UNSURE",
+              "DONT_UNDERSTAND",
+              "SKIP"
+            ]
+          },
+          "raw_text": {
+            "type": "string",
+            "maxLength": 50000
+          },
+          "selected_option_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "supersedes_answer_id": {
+            "type": "string",
+            "pattern": "^ans_[0-9a-f]{32}$"
+          },
+          "branch_id": {
+            "type": "string",
+            "pattern": "^br_[0-9a-f]{32}$"
+          },
+          "expected_branch_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_question_revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "question_id",
+          "exit_kind"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/answer_ref"
+          },
+          "analysis": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/analysis_summary"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "answer",
+          "analysis",
+          "turn"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_commit_analysis": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "提交结构化 AnalysisDelta。Server 校验 Schema/引用/权限/revision 并原子提交；失败不部分落库。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "delta": {
+            "$ref": "https://askme.local/schemas/analysis-delta.v1.1.schema.json"
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "delta"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/analysis_summary"
+          },
+          "feedback": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "summary": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "heard_points": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              },
+              "next_step_summary": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 300
+              },
+              "strategy_signal": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "verdict": {
+                    "type": "string"
+                  },
+                  "next_move": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "error_tag": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "summary"
+            ]
+          },
+          "created": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "info_nodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "info_node_id": {
+                      "type": "string",
+                      "pattern": "^node_[0-9a-f]{32}$"
+                    },
+                    "version_id": {
+                      "type": "string",
+                      "pattern": "^nver_[0-9a-f]{32}$"
+                    },
+                    "version_no": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "kind": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "scope": {
+                      "enum": [
+                        "TASK_LOCAL",
+                        "WORKSPACE_REUSABLE"
+                      ]
+                    },
+                    "sensitivity": {
+                      "enum": [
+                        "NORMAL",
+                        "SENSITIVE",
+                        "HIGHLY_SENSITIVE"
+                      ]
+                    },
+                    "origin_type": {
+                      "enum": [
+                        "PANEL_USER",
+                        "HOST_REPORTED_USER_INPUT",
+                        "HOST_REPORTED_CONSENT",
+                        "AGENT_INFERENCE",
+                        "TOOL_EVIDENCE"
+                      ]
+                    },
+                    "content_form": {
+                      "enum": [
+                        "VERBATIM_QUOTE",
+                        "STRUCTURED_SUMMARY",
+                        "INFERENCE",
+                        "EXTERNAL_EXCERPT"
+                      ]
+                    },
+                    "activation_state": {
+                      "enum": [
+                        "PENDING_CONFIRMATION",
+                        "ACTIVE",
+                        "DISABLED"
+                      ]
+                    },
+                    "pinned_version_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^nver_[0-9a-f]{32}$"
+                    },
+                    "promotion_todo_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^todo_[0-9a-f]{32}$"
+                    },
+                    "created": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "info_node_id",
+                    "version_id",
+                    "version_no",
+                    "kind",
+                    "scope",
+                    "sensitivity",
+                    "origin_type",
+                    "content_form",
+                    "activation_state",
+                    "pinned_version_id",
+                    "promotion_todo_id",
+                    "created"
+                  ]
+                }
+              },
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "relation_id": {
+                      "type": "string",
+                      "pattern": "^rel_[0-9a-f]{32}$"
+                    },
+                    "from_type": {
+                      "type": "string",
+                      "maxLength": 32
+                    },
+                    "from_id": {
+                      "type": "string",
+                      "maxLength": 128
+                    },
+                    "to_type": {
+                      "type": "string",
+                      "maxLength": 32
+                    },
+                    "to_id": {
+                      "type": "string",
+                      "maxLength": 128
+                    },
+                    "relation": {
+                      "enum": [
+                        "SUPPORTS",
+                        "REFUTES",
+                        "SUPPLEMENTS",
+                        "DEPENDS_ON",
+                        "CONFLICTS_WITH",
+                        "DERIVED_FROM"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "relation_id",
+                    "from_type",
+                    "from_id",
+                    "to_type",
+                    "to_id",
+                    "relation"
+                  ]
+                }
+              },
+              "conflicts": {
+                "type": "array",
+                "items": {
+                  "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/conflict_view"
+                }
+              },
+              "premise_checks": {
+                "type": "array",
+                "items": {
+                  "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/premise_check_view"
+                }
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^evd_[0-9a-f]{32}$"
+                }
+              },
+              "question_relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "question_relation_id": {
+                      "type": "string"
+                    },
+                    "from_question_id": {
+                      "type": "string"
+                    },
+                    "to_question_id": {
+                      "type": "string"
+                    },
+                    "relation": {
+                      "type": "string"
+                    },
+                    "short_label": {
+                      "type": "string"
+                    },
+                    "rationale": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "question_relation_id",
+                    "from_question_id",
+                    "to_question_id",
+                    "relation",
+                    "short_label"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "info_nodes",
+              "relations",
+              "conflicts",
+              "premise_checks",
+              "evidence_refs"
+            ]
+          },
+          "candidate_set": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/candidate_set_view"
+          },
+          "checkpoint_id": {
+            "type": "string",
+            "pattern": "^ckpt_[0-9a-f]{32}$"
+          },
+          "work_item": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "analysis",
+          "feedback",
+          "created",
+          "candidate_set",
+          "checkpoint_id",
+          "turn"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_select_candidates": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "用户选择候选并激活为正式 QuestionNode。按 candidate_ids 顺序入队；每个分支同时只有一个 ACTIVE 问题（多分支模式下不同分支可并行）。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "candidate_set_id": {
+            "type": "string",
+            "pattern": "^cset_[0-9a-f]{32}$"
+          },
+          "candidate_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^cand_[0-9a-f]{32}$"
+            }
+          },
+          "branch_id": {
+            "type": "string",
+            "pattern": "^br_[0-9a-f]{32}$"
+          },
+          "expected_branch_revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "candidate_set_id",
+          "candidate_ids"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "candidate_set": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/candidate_set_view"
+          },
+          "question_nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/question_view"
+            }
+          },
+          "active_question_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^q_[0-9a-f]{32}$"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "candidate_set",
+          "question_nodes",
+          "active_question_id",
+          "turn"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_defer_candidates": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "延后候选；省略 candidate_ids 表示延后该组全部 PROPOSED 候选。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "candidate_set_id": {
+            "type": "string",
+            "pattern": "^cset_[0-9a-f]{32}$"
+          },
+          "candidate_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^cand_[0-9a-f]{32}$"
+            }
+          },
+          "reason_code": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "candidate_set_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "candidate_set": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/candidate_set_view"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "candidate_set",
+          "turn"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_pause_task": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "暂停任务；只改变未来流程。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "reason_code": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task_status": {
+            "const": "PAUSED"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "task_status",
+          "turn"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_resume_task": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "恢复被暂停的任务。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task_status": {
+            "const": "ACTIVE"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "task_status",
+          "turn"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_update_info_node": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "追加 InfoNodeVersion（不改旧版本）。用户修订与回答修订分开。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "info_node_id": {
+            "type": "string",
+            "pattern": "^node_[0-9a-f]{32}$"
+          },
+          "base_version_id": {
+            "type": "string",
+            "pattern": "^nver_[0-9a-f]{32}$"
+          },
+          "changes": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "verification": {
+                "enum": [
+                  "VERIFIED",
+                  "SUPPORTED",
+                  "DISPUTED",
+                  "REFUTED",
+                  "UNVERIFIED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "volatility": {
+                "enum": [
+                  "STABLE",
+                  "SEASONAL",
+                  "EPHEMERAL",
+                  "UNKNOWN"
+                ]
+              },
+              "applicable_scope": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              }
+            },
+            "required": []
+          },
+          "advance_task_reference": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "info_node_id",
+          "base_version_id",
+          "changes"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "info_node": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/info_node_view"
+          },
+          "new_version": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/info_node_version_view"
+          },
+          "reference_advanced": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "info_node",
+          "new_version",
+          "reference_advanced"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_set_info_reference_enabled": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "启停任务内信息引用；只影响未来，不改历史。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "info_node_id": {
+            "type": "string",
+            "pattern": "^node_[0-9a-f]{32}$"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "confirmation_challenge_id": {
+            "type": "string",
+            "pattern": "^cc_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "info_node_id",
+          "enabled"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "task_id": {
+                "type": "string",
+                "pattern": "^task_[0-9a-f]{32}$"
+              },
+              "info_node_id": {
+                "type": "string",
+                "pattern": "^node_[0-9a-f]{32}$"
+              },
+              "info_node_version_id": {
+                "type": "string",
+                "pattern": "^nver_[0-9a-f]{32}$"
+              },
+              "activation_state": {
+                "enum": [
+                  "PENDING_CONFIRMATION",
+                  "ACTIVE",
+                  "DISABLED"
+                ]
+              }
+            },
+            "required": [
+              "task_id",
+              "info_node_id",
+              "info_node_version_id",
+              "activation_state"
+            ]
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "reference",
+          "turn"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_add_info_reference": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "新任务手动引用一个 WORKSPACE_REUSABLE 信息节点的具体版本；版本固定。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "info_node_id": {
+            "type": "string",
+            "pattern": "^node_[0-9a-f]{32}$"
+          },
+          "version_id": {
+            "type": "string",
+            "pattern": "^nver_[0-9a-f]{32}$"
+          },
+          "enable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "info_node_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "task_id": {
+                "type": "string",
+                "pattern": "^task_[0-9a-f]{32}$"
+              },
+              "info_node_id": {
+                "type": "string",
+                "pattern": "^node_[0-9a-f]{32}$"
+              },
+              "info_node_version_id": {
+                "type": "string",
+                "pattern": "^nver_[0-9a-f]{32}$"
+              },
+              "activation_state": {
+                "enum": [
+                  "PENDING_CONFIRMATION",
+                  "ACTIVE",
+                  "DISABLED"
+                ]
+              }
+            },
+            "required": [
+              "task_id",
+              "info_node_id",
+              "info_node_version_id",
+              "activation_state"
+            ]
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "reference",
+          "turn"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_promote_info_node": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "用户确认后把节点晋升为 WORKSPACE_REUSABLE。Agent 通道缺确认挑战时返回 CONFIRMATION_REQUIRED，不静默提升。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "info_node_id": {
+            "type": "string",
+            "pattern": "^node_[0-9a-f]{32}$"
+          },
+          "confirmation_challenge_id": {
+            "type": "string",
+            "pattern": "^cc_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "info_node_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "info_node": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/info_node_view"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "info_node",
+          "turn"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_resolve_todo": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "处理待办。同幂等键重复处理返回首次结果；两通道同时处理时后到者收到 ALREADY_RESOLVED。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "todo_id": {
+            "type": "string",
+            "pattern": "^todo_[0-9a-f]{32}$"
+          },
+          "resolution": {
+            "enum": [
+              "DONE",
+              "CANCELLED"
+            ]
+          },
+          "resolution_payload": {
+            "type": "object"
+          },
+          "resolution_code": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "workspace_id",
+          "expected_revision",
+          "todo_id",
+          "resolution"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "todo": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/todo_view"
+          },
+          "turn": {
+            "oneOf": [
+              {
+                "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "todo",
+          "turn"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_attach_evidence": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "记录外部工具证据。证据是外部不可信数据；不自动成为用户事实或偏好。调用受工具授权约束。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "tool_call_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "tool_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "quote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000
+          },
+          "retrieved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "applies_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "metadata": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "tool_call_id",
+          "tool_name"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/evidence_view"
+          }
+        },
+        "required": [
+          "evidence"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_abandon_analysis": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "显式放弃待处理分析；Answer 原话保留，不自动创建空信息节点；同事务取消 Work Item 并解析 Result Barrier。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "answer_id": {
+            "type": "string",
+            "pattern": "^ans_[0-9a-f]{32}$"
+          },
+          "reason_code": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "answer_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/analysis_summary"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "analysis",
+          "turn"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "implemented_in_v2"
+    },
+    "askme_request_convergence": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "提交收敛草稿并创建确认待办；不直接改变 Task 状态。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "draft": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/convergence_content"
+          },
+          "reason_code": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "draft"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "stage_summary": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/stage_summary_view"
+          },
+          "confirmation_required": {
+            "type": "boolean"
+          },
+          "todo": {
+            "oneOf": [
+              {
+                "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/todo_view"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "stage_summary",
+          "confirmation_required",
+          "todo"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_confirm_convergence": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "确认阶段性收敛；Task -> STAGE_CONVERGED，可继续访谈。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "stage_summary_id": {
+            "type": "string",
+            "pattern": "^ssum_[0-9a-f]{32}$"
+          },
+          "user_request_summary": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "stage_summary_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task_status": {
+            "const": "STAGE_CONVERGED"
+          },
+          "stage_summary": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/stage_summary_view"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "task_status",
+          "stage_summary",
+          "turn"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_create_stage_summary": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "创建阶段小结；不改变 Task 状态，不关闭任务。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "summary": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "key_points": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "required": [
+              "summary"
+            ]
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "content"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "stage_summary": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/stage_summary_view"
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "stage_summary",
+          "turn"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_switch_policy": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "切换主策略；必须带已批准的用户确认挑战。缺失时返回 POLICY_SWITCH_REQUIRES_CONFIRM。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "policy_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "confirmation_challenge_id": {
+            "type": "string",
+            "pattern": "^cc_[0-9a-f]{32}$"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "policy_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "policy_binding": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "binding_id": {
+                "type": "string",
+                "pattern": "^pbind_[0-9a-f]{32}$"
+              },
+              "policy_id": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "policy_version": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "config_hash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "binding_id",
+              "policy_id",
+              "policy_version",
+              "config_hash"
+            ]
+          },
+          "turn": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/turn_view"
+          }
+        },
+        "required": [
+          "policy_binding",
+          "turn"
+        ]
+      },
+      "phase1_exposed": false,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_export_task": {
+      "phase": "P1",
+      "kind": "write",
+      "description": "按预设导出任务；敏感原话默认不含，需显式 include_raw_quotes=true。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "format": {
+            "enum": [
+              "markdown",
+              "json",
+              "html"
+            ]
+          },
+          "preset": {
+            "enum": [
+              "conclusion",
+              "full",
+              "traceable"
+            ]
+          },
+          "include_raw_quotes": {
+            "type": "boolean"
+          },
+          "include_evidence": {
+            "type": "boolean"
+          },
+          "confirmation_challenge_id": {
+            "type": "string",
+            "pattern": "^cc_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "format",
+          "preset"
+        ]
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "artifact": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "export_artifact_id": {
+                "type": "string",
+                "pattern": "^exp_[0-9a-f]{32}$"
+              },
+              "format": {
+                "enum": [
+                  "markdown",
+                  "json",
+                  "html"
+                ]
+              },
+              "preset": {
+                "enum": [
+                  "conclusion",
+                  "full",
+                  "traceable"
+                ]
+              },
+              "include_raw_quotes": {
+                "type": "boolean"
+              },
+              "task_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "file_name": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "download_path": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "size_bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "export_artifact_id",
+              "format",
+              "preset",
+              "include_raw_quotes",
+              "task_revision",
+              "file_name",
+              "download_path",
+              "size_bytes",
+              "sha256"
+            ]
+          }
+        },
+        "required": [
+          "artifact"
+        ]
+      },
+      "phase1_exposed": true,
+      "runtime_status": "not_implemented_in_phase0"
+    },
+    "askme_get_result_context": {
+      "phase": "P2",
+      "kind": "read",
+      "description": "读取已固定不可变 Result 快照；基准变化返回 STALE_RESULT_BASE，禁止自动 rebase。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "result_request_id": {
+            "type": "string",
+            "pattern": "^rreq_[0-9a-f]{32}$"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "schema_version",
+          "result_request_id"
+        ]
+      },
+      "result_schema": {
+        "type": "object"
+      },
+      "phase1_exposed": true,
+      "runtime_status": "implemented_in_v2"
+    },
+    "askme_commit_result": {
+      "phase": "P2",
+      "kind": "write",
+      "description": "提交 ResultArtifact：校验快照基准与 source refs，创建版本化不可变成果与 Result Claims。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "idempotency_key": {
+            "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/idempotency_key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "result_request_id": {
+            "type": "string",
+            "pattern": "^rreq_[0-9a-f]{32}$"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "pattern": "^snap_[0-9a-f]{32}$"
+          },
+          "base_graph_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "base_graph_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "task_restatement": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "evidence_supported": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "user_preferences": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "user_constraints": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "assumptions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "open_questions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "conflicts_and_conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "recommendations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "next_steps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sources_and_versions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "task_restatement",
+              "evidence_supported",
+              "user_preferences",
+              "user_constraints",
+              "assumptions",
+              "open_questions",
+              "conflicts_and_conditions",
+              "recommendations",
+              "next_steps",
+              "sources_and_versions"
+            ]
+          },
+          "content_markdown": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200000
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "section": {
+                  "enum": [
+                    "TASK_RESTATEMENT",
+                    "EVIDENCE_SUPPORTED",
+                    "USER_PREFERENCES",
+                    "USER_CONSTRAINTS",
+                    "ASSUMPTIONS",
+                    "OPEN_QUESTIONS",
+                    "CONFLICTS_AND_CONDITIONS",
+                    "RECOMMENDATIONS",
+                    "NEXT_STEPS",
+                    "SOURCES_AND_VERSIONS"
+                  ]
+                },
+                "claim_text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "claim_kind": {
+                  "enum": [
+                    "EVIDENCE",
+                    "PREFERENCE",
+                    "ASSUMPTION",
+                    "OPEN_QUESTION",
+                    "RECOMMENDATION"
+                  ]
+                },
+                "source_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^(answer|analysis|info_version):[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                  }
+                },
+                "confidence_label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 32
+                },
+                "verification_label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 32
+                }
+              },
+              "required": [
+                "section",
+                "claim_text",
+                "claim_kind"
+              ]
+            }
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(answer|analysis|info_version):[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+            }
+          }
+        },
+        "required": [
+          "schema_version",
+          "idempotency_key",
+          "expected_revision",
+          "workspace_id",
+          "task_id",
+          "result_request_id",
+          "snapshot_id",
+          "base_graph_revision",
+          "base_graph_hash",
+          "content"
+        ]
+      },
+      "result_schema": {
+        "type": "object"
+      },
+      "phase1_exposed": true,
+      "runtime_status": "implemented_in_v2"
+    },
+    "askme_get_panel_launch": {
+      "phase": "P2",
+      "kind": "read",
+      "description": "获取一次性 Panel 启动链接：默认打开工作台首页（新建或继续任务），也可带 task_id 深链到指定任务；不改变 Task 状态。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "workspace_id": {
+            "type": "string",
+            "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$"
+          },
+          "purpose": {
+            "enum": [
+              "OPEN_PANEL",
+              "OPEN_TASK"
+            ]
+          },
+          "open_browser": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 时创建 launch ticket 并用系统默认浏览器打开独立网页（不是 Hermes 内置预览）。"
+          }
+        },
+        "required": [
+          "schema_version"
+        ]
+      },
+      "result_schema": {
+        "type": "object"
+      },
+      "phase1_exposed": true,
+      "runtime_status": "implemented_in_v2"
+    },
+    "askme_host_open_panel": {
+      "phase": "P2",
+      "kind": "read",
+      "description": "通用 Host 打开 AskMe 工作台（Claude Code / Codex / 任意 MCP Agent）：注册自动连接 offer 与面板模式租约，创建一次性启动链接并可选打开系统浏览器。返回 session_key、launch_url、profile_name 等；面板里新建/选择任务后会自动绑定到该 host 会话。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "host_kind": {
+            "type": "string",
+            "enum": [
+              "claude_code",
+              "codex",
+              "generic"
+            ],
+            "description": "调用方 Agent 类型：claude_code / codex / generic（任意 MCP 客户端）。"
+          },
+          "session_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
+            "description": "宿主会话键：首次调用可省略，工具会生成并在结果返回；后续调用原样传回。"
+          },
+          "profile_name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$",
+            "description": "可选宿主 profile 名；默认 askme-<host_kind>。"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_[0-9a-f]{32}$",
+            "description": "可选：直接打开指定任务"
+          },
+          "open_browser": {
+            "type": "boolean",
+            "default": true,
+            "description": "是否用系统默认浏览器打开工作台（默认 true）。"
+          }
+        },
+        "required": [
+          "schema_version",
+          "host_kind"
+        ]
+      },
+      "result_schema": {
+        "type": "object"
+      },
+      "phase1_exposed": true,
+      "runtime_status": "implemented_in_v2"
+    },
+    "askme_host_next_work_item": {
+      "phase": "P2",
+      "kind": "read",
+      "description": "通用 Host 领取下一个待处理 AskMe Work Item（pull 模式，适用于没有 Hermes 注入钩子的 Agent）。无待处理项时返回空 items；领取后必须调用 askme_get_turn_context 读取 Context Packet，再按 askme skill 规则提交对应结果。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "host_kind": {
+            "type": "string",
+            "enum": [
+              "claude_code",
+              "codex",
+              "generic"
+            ],
+            "description": "调用方 Agent 类型：claude_code / codex / generic（任意 MCP 客户端）。"
+          },
+          "session_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
+            "description": "宿主会话键：首次调用可省略，工具会生成并在结果返回；后续调用原样传回。"
+          },
+          "profile_name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,80}$",
+            "description": "可选宿主 profile 名；默认 askme-<host_kind>。"
+          },
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 15,
+            "default": 0,
+            "description": "无待处理项时最多等待多少秒再返回（长轮询，上限 15）。"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "default": 1,
+            "description": "本次最多领取几条（默认 1；并行处理可多次调用）。"
+          }
+        },
+        "required": [
+          "schema_version",
+          "host_kind"
+        ]
+      },
+      "result_schema": {
+        "type": "object"
+      },
+      "phase1_exposed": true,
+      "runtime_status": "implemented_in_v2"
+    },
+    "askme_host_close_panel": {
+      "phase": "P2",
+      "kind": "read",
+      "description": "通用 Host 关闭 AskMe 面板模式：注销该 session_key 的面板模式租约，并撤销该会话的 ACTIVE host bindings。对应 Hermes 的 /askme-exit。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0"
+          },
+          "host_kind": {
+            "type": "string",
+            "enum": [
+              "claude_code",
+              "codex",
+              "generic"
+            ],
+            "description": "调用方 Agent 类型：claude_code / codex / generic（任意 MCP 客户端）。"
+          },
+          "session_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
+            "description": "askme_host_open_panel 返回的 session_key"
+          }
+        },
+        "required": [
+          "schema_version",
+          "host_kind",
+          "session_key"
+        ]
+      },
+      "result_schema": {
+        "type": "object"
+      },
+      "phase1_exposed": true,
+      "runtime_status": "implemented_in_v2"
+    }
+  }
+}

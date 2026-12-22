@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.1",
+  "task_id": "task_217fb45f044f5252b3b9f841dd8ebeed",
+  "based_on_task_revision": 1,
+  "opening_mode_echo": "opening_set",
+  "candidates": [
+    {
+      "candidate_id": "init1",
+      "text": "你主要在什么场景使用这台 NAS？",
+      "angle_tag": "使用场景",
+      "why_asked": {
+        "purpose": "明确任务主轴",
+        "wanted_info": "主要用途与使用频率",
+        "helps_with": "决定后续探索的方向"
+      },
+      "options": [
+        "家庭文件备份",
+        "影音媒体库",
+        "开发与实验",
+        "混合用途"
+      ],
+      "source_refs": []
+    },
+    {
+      "candidate_id": "init2",
+      "text": "你现在最不满意或最想解决的问题是什么？",
+      "angle_tag": "痛点",
+      "why_asked": {
+        "purpose": "找到促使用户开始这次选型的核心问题",
+        "wanted_info": "现有方案的具体痛点",
+        "helps_with": "界定任务的成功标准"
+      },
+      "options": [
+        "现有方案维护太麻烦",
+        "容量或性能不够用",
+        "功能不满足需求"
+      ],
+      "source_refs": []
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "general-balanced",
+  "name": "通用均衡访谈",
+  "version": "1.0.0",
+  "author": "AskMe",
+  "kind": "main_policy",
+  "description": "面向一般信息澄清、方案比较与决策梳理的默认主策略包。",
+  "goal": "帮助用户围绕核心问题逐步澄清目标、约束、替代方案、风险与未知，形成可追溯的结论。",
+  "applicability": [
+    "一般信息澄清",
+    "方案比较",
+    "个人决策梳理"
+  ],
+  "focus_areas": [
+    "目标",
+    "约束",
+    "替代方案",
+    "风险",
+    "未知"
+  ],
+  "possible_omissions": [
+    "不自动覆盖特定领域的专门法规、医疗或金融专业标准"
+  ],
+  "limitations": [
+    "均衡策略不等于绝对中立",
+    "不会替代用户做决定"
+  ],
+  "lifecycle_hooks": [
+    "task_start",
+    "first_questions",
+    "answer_analysis",
+    "followup",
+    "converge",
+    "export"
+  ],
+  "required_capabilities": [],
+  "tool_requirements": [],
+  "default_config": {
+    "opening_mode": "anchor_then_expand",
+    "opening_set_size": 3,
+    "brainstorm_min_candidates": 2,
+    "brainstorm_max_candidates": 4,
+    "brainstorm_target": 3,
+    "info_node_default_activation": "recommended"
+  },
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "opening_mode": {"enum": ["anchor_then_expand", "opening_set"]},
+      "opening_set_size": {"type": "integer", "minimum": 1, "maximum": 8},
+      "brainstorm_min_candidates": {"type": "integer", "minimum": 1, "maximum": 8},
+      "brainstorm_max_candidates": {"type": "integer", "minimum": 1, "maximum": 8},
+      "brainstorm_target": {"type": "integer", "minimum": 1, "maximum": 8},
+      "info_node_default_activation": {"enum": ["confirm_all", "recommended", "type_based"]}
+    }
+  },
+  "compatibility": {
+    "askme_schema_min": "1.0",
+    "askme_schema_max": "1.1"
+  }
+}

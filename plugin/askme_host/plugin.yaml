@@ -1,0 +1,10 @@
+name: askme-host
+version: 0.5.32
+description: AskMe Host Bridge — standalone web Panel launcher, auto-connect poller and envelope-first turn guard
+entrypoint: __init__:register
+provides_tools: []
+provides_hooks:
+  - pre_llm_call
+  - pre_tool_call
+  - post_llm_call
+  - on_session_end

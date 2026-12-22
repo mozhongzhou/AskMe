@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://askme.local/schemas/host-outbox.v1.schema.json",
+  "title": "AskMe Host Outbox v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "outbox_id",
+    "event_id",
+    "task_id",
+    "work_item_id",
+    "binding_id",
+    "binding_epoch",
+    "event_type",
+    "payload_json",
+    "status",
+    "delivery_attempt_count",
+    "available_at",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "outbox_id": {
+      "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id"
+    },
+    "event_id": {
+      "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id"
+    },
+    "task_id": {
+      "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id"
+    },
+    "branch_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^br_[0-9a-f]{32}$"
+    },
+    "work_item_id": {
+      "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id"
+    },
+    "binding_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^bind_[0-9a-f]{32}$"
+    },
+    "binding_epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "event_type": {
+      "enum": [
+        "ANALYSIS_REQUESTED",
+        "RESULT_REQUESTED",
+        "OPENING_REQUESTED"
+      ]
+    },
+    "payload_json": {
+      "type": "object",
+      "description": "Only IDs/revisions/purpose; never raw_text, token, cookie, or pairing code.",
+      "additionalProperties": false,
+      "required": [
+        "work_item_id"
+      ],
+      "properties": {
+        "work_item_id": {
+          "type": "string"
+        },
+        "work_item_kind": {
+          "enum": [
+            "ANALYSIS",
+            "RESULT",
+            "OPENING"
+          ]
+        },
+        "task_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "analysis_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "answer_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "question_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result_request_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branch_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "snapshot_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "base_task_revision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "base_graph_revision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "purpose": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "PENDING",
+        "DELIVERED",
+        "RETRYABLE",
+        "NEEDS_ATTENTION",
+        "COMPLETED",
+        "CANCELLED"
+      ]
+    },
+    "delivery_attempt_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "available_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "delivered_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "redelivery_after": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "acked_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "last_error_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "last_error_message": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

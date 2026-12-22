@@ -1,0 +1,50 @@
+{
+  "envelope_version": "1.0",
+  "ok": true,
+  "request_id": "req_20261218_0001",
+  "replayed": false,
+  "workspace_id": "ws_dcee44c25bce5f7ab51444125ecf0071",
+  "task_id": "task_217fb45f044f5252b3b9f841dd8ebeed",
+  "new_revision": 5,
+  "result": {
+    "candidate_set": {
+      "candidate_set_id": "cset_f6e879700d1d590bb77ebbb1d9746ffd",
+      "task_id": "task_217fb45f044f5252b3b9f841dd8ebeed",
+      "trigger_answer_id": "ans_1a130327da235279b5299e4ccca65d94",
+      "source_analysis_id": "ana_1010fa0a18135ce5a543646f4577e113",
+      "generation_mode": "brainstorm",
+      "status": "PROPOSED",
+      "created_at": "2026-12-18T04:25:00Z",
+      "resolved_at": null,
+      "candidates": [
+        {
+          "candidate_id": "cand_3d41547d175251088c565b2162f4050e",
+          "candidate_set_id": "cset_f6e879700d1d590bb77ebbb1d9746ffd",
+          "text": "你计划保存的数据大概有多少，是否接受丢失风险？",
+          "angle_tag": "数据需求",
+          "why_asked": {
+            "purpose": "判断容量与冗余需求",
+            "wanted_info": "数据量级与可接受丢失范围",
+            "helps_with": "确定硬盘数量与 RAID 方案"
+          },
+          "options": [
+            "小于 2TB，可接受丢失",
+            "小于 2TB，不可丢失",
+            "大于 2TB，可接受丢失",
+            "大于 2TB，不可丢失"
+          ],
+          "source_refs": [
+            "answer:ans_1a130327da235279b5299e4ccca65d94"
+          ],
+          "recommended_order": 0,
+          "status": "PROPOSED",
+          "created_question_id": null
+        }
+      ]
+    },
+    "turn": {
+      "state": "READY_FOR_SELECTION",
+      "next_expected_action": "select_candidates"
+    }
+  }
+}

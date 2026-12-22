@@ -1,0 +1,15 @@
+{
+  "envelope_version": "1.0",
+  "ok": false,
+  "request_id": "req_20261218_0002",
+  "replayed": false,
+  "error": {
+    "code": "STALE_REVISION",
+    "path": "/expected_revision",
+    "message": "任务 revision 已变化，请重新读取任务状态。",
+    "retryable": true,
+    "details": {
+      "current_revision": 6
+    }
+  }
+}

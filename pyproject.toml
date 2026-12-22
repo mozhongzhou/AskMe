@@ -1,0 +1,54 @@
+[project]
+name = "askme"
+version = "0.3.0-rc.1"
+description = "AskMe — a host-agnostic interview engine with a standalone web workbench"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "PolyForm-Noncommercial-1.0.0" }
+authors = [{ name = "mozhongzhou" }]
+keywords = ["interview", "knowledge-graph", "agent", "mcp", "socratic", "local-first"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "mcp>=2.3,<3",
+    "jsonschema>=4.23,<5",
+    "pypdf>=5,<7",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+# The server dependencies now live in [project].dependencies so a plain wheel
+# install can run `askme serve` and MCP daemon autostart. `server` is kept as an
+# empty compatibility alias so `uv sync --extra server --extra dev` still works.
+server = []
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+askme = "askme.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/askme"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "askme/_data/schemas"
+"migrations" = "askme/_data/migrations"
+"policies" = "askme/_data/policies"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_default_fixture_loop_scope = "function"

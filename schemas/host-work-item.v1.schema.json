@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://askme.local/schemas/host-work-item.v1.schema.json",
+  "title": "AskMe Host Work Item v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "work_item_id",
+    "task_id",
+    "kind",
+    "status",
+    "base_task_revision",
+    "base_graph_revision",
+    "idempotency_key",
+    "claim_attempt_count",
+    "claim_recovery_count",
+    "max_claim_recoveries",
+    "delivery_attempt_count",
+    "delivery_failure_count",
+    "max_delivery_attempts",
+    "max_delivery_failures",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "work_item_id": {
+      "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id"
+    },
+    "task_id": {
+      "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id"
+    },
+    "branch_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^br_[0-9a-f]{32}$"
+    },
+    "kind": {
+      "enum": [
+        "ANALYSIS",
+        "RESULT",
+        "OPENING"
+      ]
+    },
+    "answer_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^ans_[0-9a-f]{32}$"
+    },
+    "analysis_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^ana_[0-9a-f]{32}$"
+    },
+    "result_request_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^rreq_[0-9a-f]{32}$"
+    },
+    "status": {
+      "enum": [
+        "OPEN",
+        "CLAIMED",
+        "DELIVERED",
+        "RETRYABLE",
+        "COMPLETED",
+        "NEEDS_ATTENTION",
+        "CANCELLED"
+      ]
+    },
+    "base_task_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "base_graph_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "base_branch_revision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "base_question_revision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "claim_attempt_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "claim_recovery_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_claim_recoveries": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "delivery_attempt_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "delivery_failure_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_delivery_attempts": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "max_delivery_failures": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attention_reason": {
+      "enum": [
+        "DELIVERY_EXHAUSTED",
+        "DELIVERY_ATTEMPTS_EXHAUSTED",
+        "CLAIM_STALLED",
+        "STALE_RESULT_BASE",
+        null
+      ]
+    },
+    "claimed_by_binding_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^bind_[0-9a-f]{32}$"
+    },
+    "claim_token_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "claimed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "lease_expires_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "delivered_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "redelivery_after": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "host_started_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "available_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "last_error_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "last_error_message": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "ANALYSIS"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "answer_id",
+          "analysis_id"
+        ],
+        "properties": {
+          "answer_id": {
+            "type": "string",
+            "pattern": "^ans_[0-9a-f]{32}$"
+          },
+          "analysis_id": {
+            "type": "string",
+            "pattern": "^ana_[0-9a-f]{32}$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "RESULT"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "result_request_id"
+        ],
+        "properties": {
+          "result_request_id": {
+            "type": "string",
+            "pattern": "^rreq_[0-9a-f]{32}$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "OPENING"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "answer_id",
+          "analysis_id",
+          "result_request_id"
+        ],
+        "properties": {
+          "answer_id": {
+            "type": "null"
+          },
+          "analysis_id": {
+            "type": "null"
+          },
+          "result_request_id": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

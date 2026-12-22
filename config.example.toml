@@ -1,0 +1,97 @@
+# AskMe configuration example — copy to <data-dir>/config.toml
+# (default data directory: ~/.askme, or ASKME_HOME / --home).
+#
+# Precedence: task_settings > config.toml > built-in defaults.
+# Unknown keys or invalid values fail fast with CONFIG_INVALID.
+# Keys marked "provisional" are product choices whose defaults are documented
+# in ADR-012 (docs/adr/ADR-012-product-pending-config.md).
+
+[server]
+host = "127.0.0.1"   # must be loopback: 127.0.0.1, localhost, or ::1
+port = 18741
+
+[storage]
+# Defaults to ~/.askme (or ASKME_HOME). Example:
+# data_dir = "C:/Users/<you>/.askme"
+
+[product.opening]
+# anchor_then_expand | opening_set (provisional)
+mode = "anchor_then_expand"
+# Number of initial questions in opening_set mode (1-8)
+opening_set_size = 3
+
+[product.candidates]
+# single | multi (affects UI defaults and skill hints; the API always accepts arrays)
+selection_mode = "multi"
+# Optional cap per selection: unset = no cap
+# max_select_per_set = 4
+# Candidate count bounds (provisional)
+brainstorm_min = 1
+brainstorm_max = 4
+deliberation_min = 3
+deliberation_max = 4
+target = 3
+# Maximum ACTIVE + QUEUED question nodes kept open per task (1-20)
+max_open_questions = 6
+# Candidate set TTL in days; 0 disables expiry
+set_ttl_days = 30
+
+[product.branch]
+# Parallel branches: at most one ACTIVE question per branch; different branches may run in parallel.
+# When disabled, tasks with multiple branches/ACTIVE questions become LEGACY_READ_ONLY until reconciled.
+multi_branch_enabled = true
+
+[product.info_node]
+# confirm_all | recommended | type_based (provisional)
+activation_policy = "recommended"
+# Type-to-policy mapping used by type_based (missing kinds fall back to recommended)
+type_policy = {}
+# Require extra confirmation before promoting sensitive/belief/value nodes
+promotion_requires_extra_confirm = true
+
+[product.info_library]
+# Task-level manual references by default; workspace-wide library is deferred
+global_defaults_enabled = false
+
+[product.lifecycle]
+allow_reopen_completed = false
+archive_keeps_info_reusable = true
+promoted_info_survives_task_delete = true
+
+[policy]
+# Enabled policy packs; currently general-balanced is implemented
+enabled = ["general-balanced"]
+default = "general-balanced"
+
+[export]
+# Raw user quotes are excluded by default; enabling requires explicit confirmation
+include_raw_quotes_default = false
+include_evidence_default = true
+
+[context]
+char_budget = 12000
+# Budgets for learning-strategy instructions and dynamic engine state
+learning_strategy_instruction_budget = 1600
+learning_context_state_budget = 1400
+max_recent_answer_summaries = 3
+max_evidence = 5
+max_recent_events = 5
+
+[analysis]
+# Suggested maximum repair attempts when host output fails schema validation
+max_repair_attempts = 2
+
+[todos]
+default_ttl_days = 7
+
+[tools]
+# Local-first default: external network access is disabled. When enabled, low-risk
+# public read-only retrieval may run without per-call confirmation; writes, payments,
+# sensitive context sends, high-impact and unknown tools still require confirmation.
+external_retrieval_enabled = false
+
+[idempotency]
+retention_days = 30
+
+[backup]
+keep_last = 7

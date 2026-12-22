@@ -1,0 +1,592 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://askme.local/schemas/analysis-delta.v1.1.schema.json",
+  "title": "AskMe AnalysisDelta v1.1",
+  "description": "Host LLM 提交的结构化分析提案。字段是提案，不是既成事实；Server 仍须校验引用、权限、revision 与领域不变量。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "op_id",
+    "task_id",
+    "answer_id",
+    "based_on_task_revision",
+    "answer_feedback",
+    "info_node_proposals",
+    "relations",
+    "premise_checks",
+    "conflict_proposals",
+    "coverage_update",
+    "candidate_set",
+    "evidence_refs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1"
+    },
+    "op_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    },
+    "task_id": {
+      "$ref": "#/$defs/server_id"
+    },
+    "answer_id": {
+      "$ref": "#/$defs/server_id"
+    },
+    "based_on_task_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "based_on_branch_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "based_on_question_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "work_item_id": {
+      "type": "string",
+      "pattern": "^wi_[0-9a-f]{32}$"
+    },
+    "answer_feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "heard_points": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "next_step_summary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "strategy_signal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "next_move"
+          ],
+          "description": "当前学习策略的进度信号（所有模式统一；具体含义由 context.learning_strategy 指令定义）。",
+          "properties": {
+            "verdict": {
+              "enum": [
+                "MASTERED",
+                "PARTIAL",
+                "NOT_YET",
+                "UNKNOWN"
+              ]
+            },
+            "next_move": {
+              "enum": [
+                "CONTINUE",
+                "DEEPER",
+                "HINT",
+                "REVIEW",
+                "RETRY",
+                "COMPLETE",
+                "NONE"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "error_tag": {
+              "enum": [
+                "CONCEPT",
+                "CALC",
+                "READING",
+                "PREREQ",
+                "EXPRESSION",
+                "TIME",
+                "NONE"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "info_node_proposals": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/info_node_proposal"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/relation_proposal"
+      }
+    },
+    "premise_checks": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/premise_check"
+      }
+    },
+    "conflict_proposals": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/conflict_proposal"
+      }
+    },
+    "coverage_update": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "touched_areas",
+        "open_questions"
+      ],
+      "properties": {
+        "touched_areas": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "open_questions": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "candidate_set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidates"
+      ],
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation_mode": {
+          "enum": [
+            "brainstorm",
+            "deliberation",
+            "initial"
+          ],
+          "default": "brainstorm"
+        },
+        "candidates": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/question_candidate"
+          }
+        }
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 50,
+      "items": {
+        "type": "string",
+        "pattern": "^evd_[0-9a-f]{32}$"
+      }
+    },
+    "analysis_notes": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "question_relations": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "可选的强语义关系提案（问题↔问题，最多 4 条；没有明确关系就不要填）。线上连线只显示固定 2 字短标签，rationale 仅作悬停依据。",
+      "items": {
+        "$ref": "#/$defs/question_relation_proposal"
+      }
+    }
+  },
+  "$defs": {
+    "server_id": {
+      "type": "string",
+      "pattern": "^[a-z]{1,12}_[0-9a-f]{32}$"
+    },
+    "client_token": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+    },
+    "entity_ref": {
+      "type": "string",
+      "pattern": "^(proposal|info_node|info_version|answer|answer_revision|evidence|question|conflict|todo|event|task):[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "info_node_proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposal_id",
+        "kind",
+        "content",
+        "source_refs",
+        "sensitivity",
+        "task_activation_proposal"
+      ],
+      "properties": {
+        "proposal_id": {
+          "$ref": "#/$defs/client_token"
+        },
+        "target_info_node_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^node_[0-9a-f]{32}$"
+        },
+        "kind": {
+          "enum": [
+            "FACT_CLAIM",
+            "BELIEF",
+            "VALUE",
+            "PREFERENCE",
+            "CONSTRAINT",
+            "CAPABILITY",
+            "ASSUMPTION",
+            "PREDICTION",
+            "UNKNOWN",
+            "IDENTITY_STABLE",
+            "DERIVED_SUMMARY"
+          ]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "source_refs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/entity_ref"
+          }
+        },
+        "sensitivity": {
+          "enum": [
+            "NORMAL",
+            "SENSITIVE",
+            "HIGHLY_SENSITIVE"
+          ]
+        },
+        "verification": {
+          "enum": [
+            "VERIFIED",
+            "SUPPORTED",
+            "DISPUTED",
+            "REFUTED",
+            "UNVERIFIED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "task_activation_proposal": {
+          "enum": [
+            "ACTIVATE",
+            "PENDING_CONFIRMATION",
+            "DO_NOT_ACTIVATE"
+          ]
+        },
+        "workspace_reuse_proposal": {
+          "enum": [
+            "DO_NOT_PROMOTE",
+            "REQUEST_USER_CONFIRMATION"
+          ],
+          "default": "DO_NOT_PROMOTE"
+        },
+        "applicable_scope": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "volatility": {
+          "enum": [
+            "STABLE",
+            "SEASONAL",
+            "EPHEMERAL",
+            "UNKNOWN"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "DERIVED_SUMMARY"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "maxLength": 120,
+                "pattern": "^[^\\r\\n]+$",
+                "description": "一句话总结：单句、不超过 120 字；每个实质回答必须且只能有一个 DERIVED_SUMMARY 节点。"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "relation_proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from_ref",
+        "to_ref",
+        "relation"
+      ],
+      "properties": {
+        "from_ref": {
+          "$ref": "#/$defs/entity_ref"
+        },
+        "to_ref": {
+          "$ref": "#/$defs/entity_ref"
+        },
+        "relation": {
+          "enum": [
+            "SUPPORTS",
+            "REFUTES",
+            "SUPPLEMENTS",
+            "DEPENDS_ON",
+            "CONFLICTS_WITH",
+            "DERIVED_FROM"
+          ]
+        },
+        "support_level": {
+          "enum": [
+            "KEY",
+            "IMPORTANT",
+            "AUXILIARY"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "premise_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_text",
+        "status",
+        "source_refs"
+      ],
+      "properties": {
+        "claim_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "status": {
+          "enum": [
+            "SUPPORTED_BY_EVIDENCE",
+            "REFUTED_BY_EVIDENCE",
+            "DISPUTED_OR_CONDITIONAL",
+            "INSUFFICIENT_INFO",
+            "USER_ASSUMPTION_NOT_FACT"
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/entity_ref"
+          }
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "conflict_proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_refs",
+        "conflict_kind",
+        "description",
+        "conditions"
+      ],
+      "properties": {
+        "node_refs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/entity_ref"
+          }
+        },
+        "conflict_kind": {
+          "enum": [
+            "LOGICAL_INCONSISTENCY",
+            "SCOPE_MISMATCH",
+            "TEMPORAL_CHANGE",
+            "VAGUE_EXPRESSION",
+            "VALUE_TENSION"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "conditions": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "source_refs": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/entity_ref"
+          }
+        }
+      }
+    },
+    "question_candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_id",
+        "text",
+        "why_asked",
+        "angle_tag",
+        "source_refs"
+      ],
+      "properties": {
+        "candidate_id": {
+          "$ref": "#/$defs/client_token"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "angle_tag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "why_asked": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "purpose",
+            "wanted_info",
+            "helps_with"
+          ],
+          "properties": {
+            "purpose": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "wanted_info": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "helps_with": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "source_refs": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/entity_ref"
+          }
+        },
+        "recommended_order": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "question_relation_proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from_ref",
+        "to_ref",
+        "relation"
+      ],
+      "properties": {
+        "from_ref": {
+          "$ref": "#/$defs/entity_ref"
+        },
+        "to_ref": {
+          "$ref": "#/$defs/entity_ref"
+        },
+        "relation": {
+          "enum": [
+            "REFINES",
+            "DEPENDS_ON",
+            "CONTRADICTS",
+            "PARALLEL",
+            "DUPLICATES"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 120
+        }
+      }
+    }
+  }
+}

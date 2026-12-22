@@ -1,0 +1,8 @@
+[
+  {
+    "name": "askme-work-items",
+    "command": "python \"${CLAUDE_PLUGIN_ROOT}/scripts/askme_monitor.py\"",
+    "description": "AskMe 待处理 Work Item 通知",
+    "when": "on-skill-invoke"
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://askme.local/schemas/host-delivery-attempt.v1.schema.json",
+  "title": "AskMe Host Delivery Attempt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "delivery_attempt_id", "work_item_id", "binding_id",
+    "binding_epoch", "attempted_at", "result"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "delivery_attempt_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "work_item_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "binding_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "binding_epoch": { "type": "integer", "minimum": 1 },
+    "attempted_at": { "type": "string", "format": "date-time" },
+    "result": { "enum": ["ACCEPTED", "REJECTED", "ERROR"] },
+    "error_code": { "type": ["string", "null"], "maxLength": 64 },
+    "error_message": { "type": ["string", "null"], "maxLength": 500 },
+    "delivery_attempt_count_after": { "type": ["integer", "null"], "minimum": 0 },
+    "delivery_failure_count_after": { "type": ["integer", "null"], "minimum": 0 },
+    "host_started_at": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

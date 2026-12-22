@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="app.title">AskMe · Interview Workbench</title>
+<link rel="stylesheet" href="/static/workbench.css?v=7.61">
+<script src="/static/i18n/runtime.js?v=7.61"></script>
+</head>
+<body>
+<div id="boot" class="boot">
+  <div class="boot-card">
+    <div class="brand">AskMe <span>0.3</span></div>
+    <p class="muted" data-i18n="boot.connecting">Connecting to the local interview workbench…</p>
+  </div>
+</div>
+
+<div id="welcome-view" class="pair-screen" hidden>
+  <div class="pair-card">
+    <div class="brand">AskMe <span>0.3</span></div>
+    <h1 id="welcome-title" data-i18n="welcome.title">Enter the AskMe workbench</h1>
+    <p class="muted" data-i18n="welcome.subtitle">Standalone web workbench—enter directly, no pairing code needed.</p>
+    <button id="btn-enter-local" type="button" class="primary welcome-enter" data-i18n="welcome.enter">Enter workbench</button>
+    <p id="welcome-note" class="error" role="alert"></p>
+    <span class="lang-toggle-slot" data-lang-toggle></span>
+  </div>
+</div>
+
+<div id="app" class="app" hidden>
+  <header class="topbar">
+    <div class="brand">AskMe <span>0.3</span></div>
+    <button id="btn-toggle-left" type="button" class="ghost panel-toggle" title="Collapse/expand left task panel" aria-controls="task-layout" aria-expanded="true" data-i18n="topbar.left" data-i18n-title="topbar.left.toggleTitle">Left panel</button>
+    <div class="task-heading">
+      <div id="task-title" class="task-title" data-i18n="common.loading">Loading…</div>
+      <div id="task-meta" class="task-meta"></div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-start-opening" type="button" class="primary" hidden data-i18n="topbar.startAsking">Start asking</button>
+      <button id="btn-candidates" type="button" hidden><span data-i18n="topbar.candidates">Directions</span> <span id="candidate-count" class="count">0</span></button>
+      <button id="btn-mode" type="button" class="ghost" data-i18n="topbar.mode.brainstorm">Mode: Brainstorm</button>
+      <button id="btn-learning" type="button" class="ghost" data-i18n="topbar.learningMode.adaptive">Learning mode: Adaptive</button>
+      <button id="btn-learning-plan" type="button" class="ghost" data-i18n="topbar.learningPlan">Learning path</button>
+      <button id="btn-binding" type="button" data-i18n="topbar.connectAgent">Connect Agent</button>
+      <button id="btn-result" type="button" class="primary" data-i18n="topbar.generateResult">Generate final result</button>
+      <button id="btn-toggle-right" type="button" class="ghost panel-toggle" title="Collapse/expand right info panel" aria-controls="task-layout" aria-expanded="true" data-i18n="topbar.right" data-i18n-title="topbar.right.toggleTitle">Right panel</button>
+      <span class="lang-toggle-slot" data-lang-toggle></span>
+      <button id="btn-logout" type="button" class="ghost" data-i18n="topbar.logout">Exit</button>
+    </div>
+  </header>
+
+  <main id="task-layout" class="layout" hidden>
+    <aside class="task-side">
+      <div class="side-head">
+        <span class="eyebrow" data-i18n="sidebar.tasks">Tasks</span>
+        <span class="side-head-actions">
+          <button id="btn-collapse-left" type="button" class="tiny" title="Collapse left task panel" data-i18n="sidebar.collapse" data-i18n-title="sidebar.collapseLeftTitle">‹ Collapse</button>
+          <button id="btn-user-layer" type="button" class="tiny" title="View long-term info saved to the user layer" data-i18n="sidebar.userLayer" data-i18n-title="sidebar.userLayerTitle" hidden>Long-term info</button>
+          <button id="btn-new-workspace" type="button" class="tiny" title="New workspace category" data-i18n="sidebar.newWorkspace" data-i18n-title="sidebar.newWorkspaceTitle">＋ Workspace</button>
+          <button id="btn-new-task" type="button" class="tiny" data-i18n="sidebar.new">New</button>
+        </span>
+      </div>
+      <div id="task-list" class="task-list"></div>
+      <div id="agent-context-line" class="agent-context-line side-agent-line" hidden></div>
+    </aside>
+
+    <section id="stage" class="stage" aria-label="Interview graph canvas" data-i18n-aria-label="stage.canvasAria">
+      <svg id="graph-svg" role="img" aria-label="Interview graph" data-i18n-aria-label="stage.graphAria">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="arrow"></path>
+          </marker>
+          <pattern id="hexgrid" width="56" height="97" patternUnits="userSpaceOnUse">
+            <path d="M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z M28 64 L28 97 M0 80 L28 97 L56 80" fill="none" stroke="#2b415a" stroke-width="1.1"></path>
+          </pattern>
+        </defs>
+        <rect id="graph-bg" class="hex-bg" x="-1000000" y="-1000000" width="2000000" height="2000000" fill="url(#hexgrid)"></rect>
+        <g id="graph-world">
+          <g id="edges-layer"></g>
+          <g id="nodes-layer"></g>
+          <g id="spotlight-layer" pointer-events="none" hidden>
+            <defs>
+              <mask id="spotlight-mask" maskUnits="userSpaceOnUse" x="-1000000" y="-1000000" width="2000000" height="2000000">
+                <rect x="-1000000" y="-1000000" width="2000000" height="2000000" fill="#ffffff"></rect>
+                <g id="spotlight-holes"></g>
+              </mask>
+            </defs>
+            <rect x="-1000000" y="-1000000" width="2000000" height="2000000" fill="#03060b" fill-opacity="0.76" mask="url(#spotlight-mask)" pointer-events="none"></rect>
+          </g>
+        </g>
+      </svg>
+      <div class="spacing-panel" aria-label="Node spacing" data-i18n-aria-label="stage.spacingAria">
+        <span class="spacing-label" data-i18n="stage.spacing">Spacing</span>
+        <div id="spacing-slider" class="slider-root" role="slider" tabindex="0"
+             aria-label="Node spacing" data-i18n-aria-label="stage.spacingAria" aria-valuemin="90" aria-valuemax="200" aria-valuenow="100">
+          <div class="slider-track"><div id="spacing-range-fill" class="slider-range"></div></div>
+          <div id="spacing-thumb" class="slider-thumb"></div>
+        </div>
+        <span id="spacing-value" class="spacing-value">100%</span>
+      </div>
+      <div class="zoom-controls" aria-label="Canvas zoom" data-i18n-aria-label="stage.zoomAria">
+        <button id="btn-zoom-out" type="button" title="Zoom out" data-i18n-title="stage.zoomOut" aria-label="Zoom out" data-i18n-aria-label="stage.zoomOut">−</button>
+        <span id="zoom-label">100%</span>
+        <button id="btn-zoom-in" type="button" title="Zoom in" data-i18n-title="stage.zoomIn" aria-label="Zoom in" data-i18n-aria-label="stage.zoomIn">＋</button>
+        <button id="btn-fit" type="button" title="Fit canvas" data-i18n="stage.fit" data-i18n-title="stage.fit">Fit</button>
+      </div>
+      <div class="stage-legend" aria-label="Legend" data-i18n-aria-label="stage.legendAria">
+        <span><i class="dot root"></i><span data-i18n="legend.coreQuestion">Core question</span></span>
+        <span><i class="dot pending"></i><span data-i18n="legend.pending">Awaiting answer</span></span>
+        <span><i class="dot done"></i><span data-i18n="legend.done">Answered</span></span>
+        <span><i class="dot info-blue"></i><span data-i18n="legend.info">Info node</span></span>
+        <span><i class="dot think-red"></i><span data-i18n="legend.thinking">Thinking</span></span>
+      </div>
+      <div id="compat-banner" class="compat-banner" hidden>
+        <span data-i18n="compat.banner">This task is in read-only compatibility mode (multi-branch is off and multiple directions exist). Enable multi-branch and check to restore writes in settings.</span>
+        <button id="btn-reconcile" type="button" data-i18n="compat.reconcile">Check and try to restore</button>
+      </div>
+      <div id="node-why-tip" class="why-tip" hidden></div>
+      <div id="toast" class="toast" hidden></div>
+    </section>
+
+    <aside class="info-shelf" aria-label="Task info & questions" data-i18n-aria-label="shelf.aria">
+      <div class="shelf-tabs" role="tablist">
+        <button id="tab-info" type="button" class="active" role="tab"><span data-i18n="shelf.tab.info">Info nodes</span> <span id="info-tab-count">0</span></button>
+        <button id="tab-questions" type="button" role="tab"><span data-i18n="shelf.tab.questions">Question nodes</span> <span id="question-tab-count">0</span></button>
+        <button id="btn-collapse-right" type="button" class="shelf-collapse-btn" title="Collapse right info panel" aria-label="Collapse right info panel" data-i18n-title="shelf.collapseRightTitle" data-i18n-aria-label="shelf.collapseRightTitle">›</button>
+      </div>
+      <div id="info-pane" class="shelf-pane">
+        <p class="shelf-hint" data-i18n="shelf.info.hint">Click an info node to view the original answer wording and toggle whether it's included in follow-up analysis.</p>
+        <div class="shelf-count"><span data-i18n="shelf.info.includedPrefix">Included in analysis</span> <b id="selected-count">0</b> <span data-i18n="shelf.info.includedUnit">items</span></div>
+        <ul id="info-list" class="info-list"></ul>
+      </div>
+      <div id="question-pane" class="shelf-pane" hidden>
+        <p class="shelf-hint" data-i18n="shelf.questions.hint">Click a question to open it for answering or to view its analysis process.</p>
+        <div class="question-group">
+          <div class="question-group-head"><span data-i18n="shelf.questions.unanswered">Unanswered</span><b id="q-unanswered-count">0</b></div>
+          <ul id="q-unanswered-list" class="question-list"></ul>
+        </div>
+        <div class="question-group">
+          <div class="question-group-head"><span data-i18n="shelf.questions.answered">Answered</span><b id="q-answered-count">0</b></div>
+          <ul id="q-answered-list" class="question-list"></ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Question Focus View -->
+  <div id="focus-backdrop" class="focus-backdrop" hidden>
+    <section class="focus-sheet" role="dialog" aria-modal="true" aria-labelledby="focus-title">
+      <div class="eyebrow" data-i18n="focus.eyebrow">Question Focus View</div>
+      <h2 id="focus-title"></h2>
+      <div id="focus-why" class="why"></div>
+      <div id="focus-evidence" class="focus-evidence" hidden></div>
+      <div id="focus-clarification" class="focus-clarification" hidden></div>
+      <div id="focus-strategy-signal" class="strategy-signal" hidden></div>
+      <div id="focus-premise-checks" class="analysis-checks" hidden></div>
+      <div id="focus-conflicts" class="analysis-conflicts" hidden></div>
+      <div id="focus-prereq-hint" class="prereq-hint" hidden>
+        <button id="btn-retry-parent" type="button" class="primary" data-i18n="focus.retryParent">Retry the parent question</button>
+      </div>
+      <div class="focus-method">
+        <label for="focus-method" data-i18n="focus.method">Questioning method</label>
+        <select id="focus-method"></select>
+        <span id="focus-method-hint" class="method-hint"></span>
+      </div>
+      <div class="focus-pills">
+        <span id="focus-status" class="pill"></span>
+        <span id="focus-branch" class="pill"></span>
+      </div>
+      <div id="focus-pending" class="focus-pending" hidden></div>
+      <div id="agent-trace-panel" class="agent-trace-panel" hidden>
+        <div class="trace-head">
+          <span data-i18n="focus.trace.title">Analysis process for this answer</span>
+          <button id="btn-close-trace" type="button" title="Collapse" data-i18n-title="common.collapse">×</button>
+        </div>
+        <div id="agent-trace-body" class="trace-body"></div>
+      </div>
+      <div id="focus-options-label" class="options-label" hidden data-i18n="focus.options.label">Suggested answers (click to pick; click again to cancel; typing in “Your answer” switches to your text)</div>
+      <div id="focus-options" class="options"></div>
+      <label for="focus-answer" data-i18n="focus.answer.label">Your answer</label>
+      <textarea id="focus-answer" placeholder="Type your answer here; drafts are kept per question on this page." data-i18n-placeholder="focus.answer.placeholder"></textarea>
+      <div id="focus-answer-summary" class="answer-summary" hidden></div>
+      <div class="answers">
+        <button type="button" data-action="skip" data-i18n="focus.action.skip">Skip</button>
+        <button type="button" data-action="unsure" data-i18n="focus.action.unsure">Don't know / unsure</button>
+        <button type="button" data-action="dont_understand" data-i18n="focus.action.dontUnderstand">Didn't understand</button>
+        <button type="button" data-action="submit" class="primary" data-i18n="focus.action.submit">Submit answer</button>
+      </div>
+      <div id="focus-confirm" class="focus-confirm" hidden>
+        <span id="focus-confirm-text"></span>
+        <button id="btn-cancel-nonanswer" type="button" data-i18n="common.cancel">Cancel</button>
+        <button id="btn-confirm-nonanswer" type="button" class="primary" data-i18n="focus.action.confirmSubmit">Confirm submission</button>
+      </div>
+      <div class="focus-actions">
+        <button id="btn-reanswer" type="button" hidden data-i18n="focus.action.reanswer">Re-answer</button>
+        <button id="btn-cancel-reanswer" type="button" hidden data-i18n="focus.action.cancelReanswer">Cancel re-answer</button>
+        <button id="btn-abandon" type="button" hidden data-i18n="focus.action.abandon">Abandon this analysis</button>
+        <button id="btn-close-focus" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <p id="focus-note" class="focus-note"></p>
+    </section>
+  </div>
+
+  <!-- Candidate selection drawer (retained for compatibility; hidden by UI) -->
+  <div id="candidates-backdrop" class="drawer-backdrop" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="cand-title">
+      <div class="drawer-head">
+        <div>
+          <div class="eyebrow" data-i18n="candidates.eyebrow">Next exploration</div>
+          <h2 id="cand-title" data-i18n="candidates.title">Directions to pick</h2>
+        </div>
+        <button id="btn-close-candidates" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <p class="muted" data-i18n="candidates.hint">Select one or more directions to start answering; each direction expands into its own branch.</p>
+      <div id="cand-groups" class="cand-groups"></div>
+      <div class="drawer-actions">
+        <button id="btn-start-candidates" type="button" class="primary" data-i18n="candidates.start">Start selected directions</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Host Agent binding modal -->
+  <div id="binding-backdrop" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="bind-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" data-i18n="eyebrow.hostBridge">Host Bridge</div>
+          <h2 id="bind-title" data-i18n="binding.title">Connect Agent</h2>
+        </div>
+        <button id="btn-close-binding" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <div id="binding-status" class="binding-status"></div>
+      <div class="modal-actions">
+        <button id="btn-bind-revoke" type="button" data-i18n="binding.disconnect">Disconnect</button>
+      </div>
+      <p class="muted small" data-i18n="binding.note">When you open the workbench from the host Agent, the task you select or create in the panel connects automatically to the current session—no pairing code needed. Once connected, answers you submit in the Panel are sent to that session, where the collaborating Agent analyzes them and writes back info nodes and follow-up questions.</p>
+    </section>
+  </div>
+
+  <!-- Result modal -->
+  <div id="result-backdrop" class="modal-backdrop" hidden>
+    <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" data-i18n="eyebrow.result">Result</div>
+          <h2 id="result-title" data-i18n="topbar.generateResult">Generate final result</h2>
+        </div>
+        <button id="btn-close-result" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <div id="result-body" class="result-body"></div>
+      <div class="modal-actions">
+        <button id="btn-gen-result" type="button" class="primary" data-i18n="topbar.generateResult">Generate final result</button>
+      </div>
+      <p id="result-note" class="muted small"></p>
+    </section>
+  </div>
+
+  <!-- Interview mode modal -->
+  <div id="mode-backdrop" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="mode-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" data-i18n="eyebrow.interviewMode">Interview Mode</div>
+          <h2 id="mode-title" data-i18n="mode.title">Adjust interview mode</h2>
+        </div>
+        <button id="btn-close-mode" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <div class="mode-cards">
+        <button type="button" class="mode-card" data-mode="brainstorm">
+          <b data-i18n="mode.brainstorm.name">Brainstorm</b>
+          <span data-i18n="mode.brainstorm.desc">After each answer, the collaborating Agent generates candidate directions from different angles—good for broadening thinking.</span>
+        </button>
+        <button type="button" class="mode-card" data-mode="deliberation">
+          <b data-i18n="mode.deliberation.name">Deliberate</b>
+          <span data-i18n="mode.deliberation.desc">Finish the current batch of questions first; the collaborating Agent will then synthesize the whole batch into the next directions.</span>
+        </button>
+      </div>
+      <p id="mode-note" class="muted small"></p>
+    </section>
+  </div>
+
+  <!-- Learning strategy modal -->
+  <div id="learning-backdrop" class="modal-backdrop" hidden>
+    <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="learning-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" data-i18n="eyebrow.learningMode">Learning Mode</div>
+          <h2 id="learning-title" data-i18n="learning.title">Learning mode</h2>
+        </div>
+        <button id="btn-close-learning" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <p class="muted small" data-i18n="learning.intro">Choose the learning strategy for the current task: it decides how the collaborating Agent asks questions, judges mastery, expands when stuck, and when to revisit. Applies only to this task; switch anytime.</p>
+      <div class="learning-ai">
+        <button id="btn-recommend-strategy" type="button" class="primary" data-i18n="learning.ai.button">✨ AI pick learning mode</button>
+        <span class="muted small" data-i18n="learning.ai.hint">Ask the current collaborating Agent to pick the best mode from the task goal and materials, and apply it automatically</span>
+        <div id="learning-ai-result" class="learning-ai-result" hidden></div>
+      </div>
+      <div id="learning-cards" class="learning-cards"></div>
+      <div id="learning-modifiers" class="learning-modifiers" hidden>
+        <div class="learning-modifiers-head">
+          <b><span data-i18n="learning.modifiers.title">Composite enhancers (optional, max</span> <span id="learning-modifiers-max">3</span> <span data-i18n="learning.modifiers.titleSuffix">)</span></b>
+          <span class="muted small" data-i18n="learning.modifiers.hint">Stack on top of the main mode, e.g. “Prereq backward + Scaffolding + Feynman”. Click again to remove.</span>
+        </div>
+        <div id="learning-modifier-chips" class="modifier-chips"></div>
+      </div>
+      <div id="learning-detail" class="learning-detail" hidden>
+        <div class="learning-detail-head">
+          <b id="learning-detail-name"></b>
+          <span id="learning-detail-tagline" class="muted small"></span>
+        </div>
+        <p id="learning-detail-desc" class="small"></p>
+        <div class="learning-detail-meta"><span class="muted small" data-i18n="learning.detail.bestFor">Best for:</span><span id="learning-detail-best" class="small"></span></div>
+        <div id="learning-detail-loop" class="learning-loop"></div>
+        <details class="learning-skill"><summary data-i18n="learning.detail.instruction">View this mode's Agent instruction (LLM prompt, Chinese)</summary><pre id="learning-detail-instruction"></pre></details>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-apply-learning" type="button" class="primary" data-i18n="learning.apply">Apply learning mode</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Learning plan modal -->
+  <div id="learning-plan-backdrop" class="modal-backdrop" hidden>
+    <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="learning-plan-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" data-i18n="eyebrow.learningPlan">Learning Plan</div>
+          <h2 id="learning-plan-title" data-i18n="learningPlan.title">Learning path</h2>
+        </div>
+        <button id="btn-close-learning-plan" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <div id="learning-plan-summary" class="plan-summary"></div>
+      <div id="learning-plan-rec" class="plan-rec" hidden></div>
+      <div id="learning-plan-tree" class="plan-tree"></div>
+      <div id="learning-plan-more" class="plan-more" hidden>
+        <button id="btn-load-more-plan" type="button" data-i18n="common.loadMore">Load more</button>
+        <span id="learning-plan-count" class="muted small"></span>
+      </div>
+      <p class="muted small" data-i18n="learningPlan.note">The learning path is computed deterministically by the backend from the current learning mode, prerequisite relations and mastery state; switching the learning mode recomputes it.</p>
+    </section>
+  </div>
+
+  <!-- Root questioning-method modal -->
+  <div id="root-method-backdrop" class="modal-backdrop" hidden>
+    <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="root-method-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" data-i18n="rootMethod.eyebrow">Core question</div>
+          <h2 id="root-method-title" data-i18n="rootMethod.title">Set default questioning method</h2>
+        </div>
+        <button id="btn-close-root-method" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <div class="root-question-block">
+        <div class="root-question-head">
+          <span data-i18n="rootMethod.originalLabel">Original question (full)</span>
+          <button id="btn-copy-root-question" type="button" data-i18n="rootMethod.copy">Copy original question</button>
+        </div>
+        <pre id="root-question-full" class="root-question-text"></pre>
+      </div>
+      <div class="root-rec-row" hidden>
+        <button id="btn-recommend-method" type="button" data-i18n="rootMethod.recommend">AI-suggested questioning method</button>
+        <span class="muted small" data-i18n="rootMethod.recommendHint">Not called automatically; clicking asks the current Hermes model once and gives a reason</span>
+      </div>
+      <div id="root-recommendation" class="root-recommendation" hidden></div>
+      <p class="muted small" data-i18n="rootMethod.defaultNote">Default to adaptive questioning: the collaborating Agent decides what to ask next from your answers. Only add custom instructions to override the rules.</p>
+      <div id="root-method-cards" class="mode-cards"></div>
+      <div id="root-method-preview" class="method-preview" hidden>
+        <div class="method-preview-head">
+          <span data-i18n="rootMethod.previewLabel">Default questioning instruction (read-only; injected verbatim to the collaborating Agent)</span>
+          <b id="root-method-preview-name"></b>
+        </div>
+        <pre id="root-method-preview-text"></pre>
+      </div>
+      <div id="root-method-actions" class="modal-actions" hidden>
+        <button id="btn-apply-root-method" type="button" class="primary" data-i18n="rootMethod.apply">Set as default questioning method</button>
+      </div>
+      <div id="root-method-custom" class="custom-method" hidden>
+        <label for="root-method-instruction" data-i18n="rootMethod.customLabel">Custom questioning instructions (injected verbatim to the collaborating Agent)</label>
+        <textarea id="root-method-instruction" maxlength="2000" placeholder="e.g. Each round first ask for a counterexample, then for a concrete example; be direct and don't repeat what I've said." data-i18n-placeholder="rootMethod.customPlaceholder"></textarea>
+        <button id="btn-save-custom-method" type="button" class="primary" data-i18n="rootMethod.useCustom">Use custom method</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- New task modal -->
+  <div id="newtask-backdrop" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="newtask-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow" data-i18n="eyebrow.task">Task</div>
+          <h2 id="newtask-title" data-i18n="newTask.title">New interview task</h2>
+        </div>
+        <button id="btn-close-newtask" type="button" data-i18n="common.close">Close</button>
+      </div>
+      <label for="newtask-title-input" data-i18n="newTask.coreQuestion">What core question do you want to figure out?</label>
+      <textarea id="newtask-title-input" placeholder="e.g. Help me plan a weekend getaway" data-i18n-placeholder="newTask.coreQuestionPlaceholder"></textarea>
+      <label for="newtask-workspace" data-i18n="newTask.workspace">Workspace</label>
+      <select id="newtask-workspace"></select>
+      <label for="newtask-learning-strategy" data-i18n="newTask.learningMode">Learning mode (adjustable later in the top bar)</label>
+      <select id="newtask-learning-strategy"></select>
+      <div class="modal-actions">
+        <button id="btn-create-task" type="button" class="primary" data-i18n="newTask.create">Create task</button>
+      </div>
+      <label data-i18n="newTask.taskType">Task type</label>
+      <div id="newtask-taskmode-cards" class="mode-cards compact">
+        <button type="button" class="mode-card active" data-task-mode="handoff">
+          <b data-i18n="taskMode.handoff.name">Handoff (Plan)</b>
+          <span data-i18n="taskMode.handoff.desc">Clarify goals, constraints, preferences and trade-offs first, producing a handoff package for a coding or writing agent.</span>
+        </button>
+        <button type="button" class="mode-card" data-task-mode="coach">
+          <b data-i18n="taskMode.coach.name">Coach</b>
+          <span data-i18n="taskMode.coach.desc">Ask questions about a paper or article to diagnose your understanding, break down what's unclear, and guide you step by step to a learning diagnosis report.</span>
+        </button>
+      </div>
+      <div id="newtask-coach-fields" hidden>
+        <label for="newtask-coach-material" data-i18n="newTask.coach.material">Learning material (paper/article text or key points)</label>
+        <textarea id="newtask-coach-material" maxlength="60000" placeholder="Paste a paper, article text or key sections; Coach mode will ask about this material." data-i18n-placeholder="newTask.coach.materialPlaceholder"></textarea>
+        <label for="newtask-coach-file" data-i18n="newTask.coach.file">Or choose a local file (.pdf / .txt / .md, text extracted automatically)</label>
+        <input id="newtask-coach-file" type="file" accept=".pdf,.txt,.md,.markdown,application/pdf,text/plain,text/markdown">
+        <label for="newtask-coach-path" data-i18n="newTask.coach.path">Or enter a local file path (PDF / TXT / MD, instead of pasting)</label>
+        <input id="newtask-coach-path" type="text" maxlength="2000" placeholder="e.g. D:\papers\paper.pdf" data-i18n-placeholder="newTask.coach.pathPlaceholder">
+        <label for="newtask-coach-title" data-i18n="newTask.coach.title">Material title (optional)</label>
+        <input id="newtask-coach-title" type="text" maxlength="300" placeholder="e.g. A paper or article title" data-i18n-placeholder="newTask.coach.titlePlaceholder">
+        <label for="newtask-coach-url" data-i18n="newTask.coach.url">Material link (optional, instead of pasting)</label>
+        <input id="newtask-coach-url" type="text" maxlength="2000" placeholder="https://...">
+      </div>
+      <label data-i18n="newTask.interviewMode">Interview mode (how follow-up questions unfold)</label>
+      <div id="newtask-mode-cards" class="mode-cards compact">
+        <button type="button" class="mode-card active" data-mode="brainstorm">
+          <b data-i18n="mode.brainstorm.name">Brainstorm</b>
+          <span data-i18n="newTask.brainstorm.desc">After each answer, generate multiple directions from different angles—good for divergent exploration.</span>
+        </button>
+        <button type="button" class="mode-card" data-mode="deliberation">
+          <b data-i18n="mode.deliberation.name">Deliberate</b>
+          <span data-i18n="newTask.deliberation.desc">Finish the current batch of questions, then synthesize the whole batch into the next directions.</span>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="panel-mode-gate" class="mode-gate" hidden role="dialog" aria-modal="true" aria-labelledby="mode-gate-title">
+  <div class="mode-gate-card">
+    <div class="eyebrow" data-i18n="gate.eyebrow">AskMe panel mode</div>
+    <h1 id="mode-gate-title" data-i18n="gate.title">Workbench inactive</h1>
+    <p><span data-i18n="gate.inactivePrefix">AskMe service is not running or the panel is inactive. In the Hermes terminal, type</span> <code>/askme</code> <span data-i18n="gate.inactiveSuffix">to start, then operate.</span></p>
+    <p class="muted" data-i18n="gate.readonlyNote">Without an active AskMe session the panel is read-only, so answers aren't submitted into a void.</p>
+    <p class="muted"><span data-i18n="gate.exitPrefix">Exit panel mode: in the terminal type</span> <code>/askme-exit</code><span data-i18n="gate.exitSuffix">; after exiting, the panel locks automatically.</span></p>
+    <p class="muted"><span data-i18n="gate.stalePrefix">Still seeing this page after typing</span> <code>/askme</code> <span data-i18n="gate.staleMid">: the running Hermes gateway is still loading an old AskMe plugin. Run this in PowerShell</span> <code>hermes -p default gateway restart -y</code><span data-i18n="gate.staleSuffix"> (or restart the Hermes gateway service), wait for the gateway to recover, then type</span> <code>/askme</code> <span data-i18n="gate.staleEnd">again.</span></p>
+  </div>
+</div>
+
+<div id="info-detail-backdrop" class="focus-backdrop" hidden>
+  <section class="focus-sheet info-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="info-detail-title">
+    <div class="eyebrow" data-i18n="infoDetail.eyebrow">Info node</div>
+    <h2 id="info-detail-title" class="info-detail-title"></h2>
+    <div id="info-detail-kind" class="muted small"></div>
+    <div id="info-detail-scope" class="info-detail-scope" hidden></div>
+    <div class="info-detail-section">
+      <div class="info-detail-label" data-i18n="infoDetail.originalLabel">Original answer wording at the time</div>
+      <div id="info-detail-sources" class="info-detail-sources"></div>
+    </div>
+    <div class="info-detail-section" id="info-detail-conflicts-section" hidden>
+      <div class="info-detail-label" data-i18n="infoDetail.relatedConflicts">Related conflicts</div>
+      <div id="info-detail-conflicts" class="info-detail-conflicts"></div>
+    </div>
+    <div class="answers">
+      <button id="btn-info-toggle" type="button" class="primary"></button>
+      <button id="btn-info-promote" type="button" hidden data-i18n="infoDetail.promote">Save to user layer</button>
+      <button id="btn-info-close" type="button" data-i18n="common.close">Close</button>
+    </div>
+  </section>
+</div>
+
+<!-- New workspace modal -->
+<div id="workspace-backdrop" class="modal-backdrop" hidden>
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="workspace-modal-title">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow" data-i18n="eyebrow.workspace">Workspace</div>
+        <h2 id="workspace-modal-title" data-i18n="workspace.newTitle">New workspace</h2>
+      </div>
+      <button id="btn-close-workspace" type="button" data-i18n="common.close">Close</button>
+    </div>
+    <label for="workspace-name-input" data-i18n="workspace.name">Workspace name</label>
+    <input id="workspace-name-input" type="text" maxlength="60" placeholder="e.g. Travel plan / Reading notes / Home projects" data-i18n-placeholder="workspace.namePlaceholder">
+    <label for="workspace-desc-input" data-i18n="workspace.desc">Description (optional)</label>
+    <textarea id="workspace-desc-input" maxlength="300" placeholder="What kind of tasks go in this category?" data-i18n-placeholder="workspace.descPlaceholder"></textarea>
+    <div class="modal-actions">
+      <button id="btn-create-workspace" type="button" class="primary" data-i18n="workspace.create">Create workspace</button>
+    </div>
+  </section>
+</div>
+
+<div id="user-layer-backdrop" class="focus-backdrop" hidden>
+  <section class="focus-sheet user-layer-sheet" role="dialog" aria-modal="true" aria-labelledby="user-layer-title">
+    <div class="eyebrow" data-i18n="userLayer.eyebrow">User layer · cross-task reusable info</div>
+    <h2 id="user-layer-title" data-i18n="userLayer.title">Long-term info (saved to user layer)</h2>
+    <p class="shelf-hint" data-i18n="userLayer.hint">Only stable traits you confirm and save—capabilities, preferences, constraints, values—are stored; the current task can reference a fixed version.</p>
+    <div id="user-layer-list" class="user-layer-list"></div>
+    <div class="answers">
+      <button id="btn-user-layer-close" type="button" data-i18n="common.close">Close</button>
+    </div>
+  </section>
+</div>
+
+<link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
+<script src="/static/vendor/katex/katex.min.js"></script>
+<script src="/static/workbench-math.js?v=7.61"></script>
+<script src="/static/workbench-graph-core.js?v=7.61"></script>
+<script src="/static/workbench-results.js?v=7.61"></script>
+<script src="/static/workbench-learning.js?v=7.61"></script>
+<script src="/static/workbench.js?v=7.61"></script>
+</body>
+</html>

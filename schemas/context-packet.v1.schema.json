@@ -1,0 +1,1332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://askme.local/schemas/context-packet.v1.schema.json",
+  "title": "AskMe Context Packet v1",
+  "description": "Context Assembler 的输出契约。每轮 Host LLM 只拿有限、带来源与预算的上下文，不注入完整历史。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "context_revision",
+    "generated_at",
+    "purpose",
+    "context_policy_version",
+    "task_revision",
+    "task",
+    "turn",
+    "coverage",
+    "candidate_set",
+    "enabled_info_versions",
+    "conflicts",
+    "recent_answers",
+    "evidence",
+    "recent_events",
+    "todos",
+    "source_refs",
+    "budgets",
+    "data_handling"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "context_revision": {
+      "type": "string",
+      "pattern": "^ctx_[0-9a-f]{32}$"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "purpose": {
+      "enum": [
+        "turn",
+        "analysis",
+        "initial",
+        "candidate_selection",
+        "convergence",
+        "stage_summary",
+        "export",
+        "branch",
+        "question",
+        "work_item",
+        "result"
+      ]
+    },
+    "context_policy_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$"
+    },
+    "task_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "graph_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "graph_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "output_language": {
+      "enum": [
+        "zh",
+        "en"
+      ],
+      "description": "用户主导语言（由 head_question 与近期回答确定性推断）；UI 语言与此独立。"
+    },
+    "language_directive": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "全局唯一权威输出语言指令；已同时附加到 opening / active_question / pending_analysis / learning_strategy.instruction。"
+    },
+    "branch": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "work_item": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspace_id",
+        "task_id",
+        "head_question",
+        "description",
+        "task_kind",
+        "task_kind_source",
+        "main_axis",
+        "status",
+        "policy"
+      ],
+      "properties": {
+        "workspace_id": {
+          "$ref": "#/$defs/workspace_id"
+        },
+        "task_id": {
+          "$ref": "#/$defs/server_id"
+        },
+        "interview_mode": {
+          "enum": [
+            "brainstorm",
+            "deliberation"
+          ]
+        },
+        "head_question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        },
+        "task_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "task_kind_source": {
+          "enum": [
+            "USER_SPECIFIED",
+            "LLM_INITIAL",
+            "USER_CORRECTED",
+            null
+          ]
+        },
+        "main_axis": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "status": {
+          "enum": [
+            "CREATED",
+            "ACTIVE",
+            "PAUSED",
+            "STAGE_CONVERGED",
+            "COMPLETED",
+            "ARCHIVED"
+          ]
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "policy_id",
+            "policy_version",
+            "config_hash",
+            "config_summary",
+            "focus_areas",
+            "possible_omissions",
+            "limitations"
+          ],
+          "properties": {
+            "policy_id": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "policy_version": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "config_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "config_summary": {
+              "type": "object"
+            },
+            "focus_areas": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "possible_omissions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "limitations": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              }
+            }
+          }
+        },
+        "task_mode": {
+          "type": "string",
+          "enum": [
+            "handoff",
+            "coach"
+          ]
+        },
+        "coach_material": {
+          "type": "string"
+        },
+        "coach_material_path": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "coach_source_title": {
+          "type": "string"
+        },
+        "coach_source_url": {
+          "type": "string"
+        }
+      }
+    },
+    "turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "next_expected_action",
+        "active_question",
+        "queued_question_ids",
+        "pending_analysis"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "NEEDS_INITIAL_CANDIDATES",
+            "QUESTION_ACTIVE",
+            "ANALYSIS_PENDING",
+            "ANALYSIS_INVALID",
+            "ANALYSIS_STALE",
+            "ANALYSIS_COMMITTED",
+            "READY_FOR_SELECTION",
+            "ANALYSIS_FAILED",
+            "NO_ACTIVE_QUESTION",
+            "PAUSED",
+            "CONVERGED",
+            "COMPLETED",
+            "ARCHIVED"
+          ]
+        },
+        "next_expected_action": {
+          "enum": [
+            "commit_initial_candidates",
+            "submit_answer",
+            "commit_analysis",
+            "select_candidates",
+            "resume_task",
+            "none"
+          ]
+        },
+        "active_question": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "question_id",
+            "text",
+            "why_asked",
+            "options",
+            "parent_question_id",
+            "activated_at"
+          ],
+          "properties": {
+            "question_id": {
+              "$ref": "#/$defs/server_id"
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "why_asked": {
+              "$ref": "#/$defs/why_asked"
+            },
+            "options": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "parent_question_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^q_[0-9a-f]{32}$"
+            },
+            "activated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "questioning_method": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 40
+            },
+            "questioning_method_label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 60
+            },
+            "questioning_method_instruction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 2000
+            }
+          }
+        },
+        "queued_question_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/server_id"
+          }
+        },
+        "pending_analysis": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "analysis_id",
+            "answer_id",
+            "question_id",
+            "exit_kind",
+            "raw_text",
+            "answered_at",
+            "content_quality",
+            "based_on_task_revision",
+            "analysis_status",
+            "last_error",
+            "origin_type"
+          ],
+          "properties": {
+            "analysis_id": {
+              "$ref": "#/$defs/server_id"
+            },
+            "answer_id": {
+              "$ref": "#/$defs/server_id"
+            },
+            "question_id": {
+              "$ref": "#/$defs/server_id"
+            },
+            "exit_kind": {
+              "enum": [
+                "CHOICE",
+                "FREE",
+                "UNSURE",
+                "DONT_UNDERSTAND",
+                "SKIP"
+              ]
+            },
+            "raw_text": {
+              "type": "string",
+              "maxLength": 50000
+            },
+            "answered_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "content_quality": {
+              "enum": [
+                "SUBSTANTIVE",
+                "EMPTY",
+                "PUNCTUATION_ONLY"
+              ]
+            },
+            "based_on_task_revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "analysis_status": {
+              "enum": [
+                "ANALYSIS_PENDING",
+                "ANALYSIS_FAILED"
+              ]
+            },
+            "last_error": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 256
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "origin_type": {
+              "enum": [
+                "PANEL_USER",
+                "HOST_REPORTED_USER_INPUT"
+              ]
+            },
+            "questioning_method_label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 60
+            },
+            "questioning_method_instruction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 2000
+            },
+            "questioning_method": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 40
+            }
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "touched_areas",
+        "open_questions"
+      ],
+      "properties": {
+        "touched_areas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "open_questions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "candidate_set": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "candidate_set_id",
+        "status",
+        "generation_mode",
+        "trigger_answer_id",
+        "candidates"
+      ],
+      "properties": {
+        "candidate_set_id": {
+          "$ref": "#/$defs/server_id"
+        },
+        "status": {
+          "enum": [
+            "PROPOSED",
+            "PARTIALLY_SELECTED",
+            "SELECTED",
+            "DEFERRED",
+            "DISMISSED",
+            "EXPIRED"
+          ]
+        },
+        "generation_mode": {
+          "enum": [
+            "initial",
+            "brainstorm",
+            "deliberation"
+          ]
+        },
+        "trigger_answer_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^ans_[0-9a-f]{32}$"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "candidate_id",
+              "text",
+              "angle_tag",
+              "why_asked",
+              "options",
+              "source_refs",
+              "recommended_order",
+              "status"
+            ],
+            "properties": {
+              "candidate_id": {
+                "$ref": "#/$defs/server_id"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "angle_tag": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "why_asked": {
+                "$ref": "#/$defs/why_asked"
+              },
+              "options": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              },
+              "source_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "recommended_order": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "status": {
+                "enum": [
+                  "PROPOSED",
+                  "SELECTED",
+                  "DEFERRED",
+                  "DISMISSED",
+                  "EXPIRED"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "enabled_info_versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "info_node_id",
+          "version_id",
+          "kind",
+          "content",
+          "verification",
+          "volatility",
+          "applicable_scope",
+          "origin_type",
+          "scope",
+          "sensitivity",
+          "inclusion_reason",
+          "content_truncated",
+          "content_form"
+        ],
+        "properties": {
+          "info_node_id": {
+            "$ref": "#/$defs/server_id"
+          },
+          "version_id": {
+            "$ref": "#/$defs/server_id"
+          },
+          "kind": {
+            "enum": [
+              "FACT_CLAIM",
+              "BELIEF",
+              "VALUE",
+              "PREFERENCE",
+              "CONSTRAINT",
+              "CAPABILITY",
+              "ASSUMPTION",
+              "PREDICTION",
+              "UNKNOWN",
+              "IDENTITY_STABLE",
+              "DERIVED_SUMMARY"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "verification": {
+            "enum": [
+              "VERIFIED",
+              "SUPPORTED",
+              "DISPUTED",
+              "REFUTED",
+              "UNVERIFIED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "volatility": {
+            "enum": [
+              "STABLE",
+              "SEASONAL",
+              "EPHEMERAL",
+              "UNKNOWN"
+            ]
+          },
+          "applicable_scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "scope": {
+            "enum": [
+              "TASK_LOCAL",
+              "WORKSPACE_REUSABLE"
+            ]
+          },
+          "sensitivity": {
+            "enum": [
+              "NORMAL",
+              "SENSITIVE",
+              "HIGHLY_SENSITIVE"
+            ]
+          },
+          "inclusion_reason": {
+            "enum": [
+              "ENABLED_IN_TASK",
+              "CURRENT_ANALYSIS_RESULT"
+            ]
+          },
+          "content_truncated": {
+            "type": "boolean"
+          },
+          "origin_type": {
+            "enum": [
+              "PANEL_USER",
+              "HOST_REPORTED_USER_INPUT",
+              "HOST_REPORTED_CONSENT",
+              "AGENT_INFERENCE",
+              "TOOL_EVIDENCE"
+            ]
+          },
+          "content_form": {
+            "enum": [
+              "VERBATIM_QUOTE",
+              "STRUCTURED_SUMMARY",
+              "INFERENCE",
+              "EXTERNAL_EXCERPT"
+            ]
+          }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conflict_id",
+          "conflict_kind",
+          "description",
+          "conditions",
+          "node_refs",
+          "status"
+        ],
+        "properties": {
+          "conflict_id": {
+            "$ref": "#/$defs/server_id"
+          },
+          "conflict_kind": {
+            "enum": [
+              "LOGICAL_INCONSISTENCY",
+              "SCOPE_MISMATCH",
+              "TEMPORAL_CHANGE",
+              "VAGUE_EXPRESSION",
+              "VALUE_TENSION"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "conditions": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "node_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "EXPLAINED_UNRESOLVED",
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          }
+        }
+      }
+    },
+    "question_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question_id",
+          "text",
+          "status",
+          "why_purpose",
+          "answer_exit_kind",
+          "answer_quality",
+          "answer_excerpt"
+        ],
+        "properties": {
+          "question_id": {
+            "type": "string"
+          },
+          "parent_question_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "why_purpose": {
+            "type": "string"
+          },
+          "answer_exit_kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answer_quality": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answer_excerpt": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next_move": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "learning_note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "repeated_themes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "term",
+          "question_count"
+        ],
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "question_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "recent_answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answer_id",
+          "question_id",
+          "exit_kind",
+          "summary",
+          "answered_at",
+          "raw_text_included",
+          "origin_type"
+        ],
+        "properties": {
+          "answer_id": {
+            "$ref": "#/$defs/server_id"
+          },
+          "question_id": {
+            "$ref": "#/$defs/server_id"
+          },
+          "exit_kind": {
+            "enum": [
+              "CHOICE",
+              "FREE",
+              "UNSURE",
+              "DONT_UNDERSTAND",
+              "SKIP"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "answered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "raw_text_included": {
+            "const": false
+          },
+          "origin_type": {
+            "enum": [
+              "PANEL_USER",
+              "HOST_REPORTED_USER_INPUT"
+            ]
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "title",
+          "url",
+          "quote_excerpt",
+          "retrieved_at",
+          "applies_to",
+          "retrieval_status",
+          "assessment_status",
+          "user_review_status",
+          "freshness_status",
+          "trust"
+        ],
+        "properties": {
+          "evidence_id": {
+            "$ref": "#/$defs/server_id"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "quote_excerpt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "retrieved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "applies_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "retrieval_status": {
+            "enum": [
+              "NOT_REQUESTED",
+              "RETRIEVED",
+              "FAILED"
+            ]
+          },
+          "assessment_status": {
+            "enum": [
+              "UNASSESSED",
+              "SUPPORTED",
+              "REFUTED",
+              "DISPUTED",
+              "INSUFFICIENT"
+            ]
+          },
+          "user_review_status": {
+            "enum": [
+              "NOT_REVIEWED",
+              "ACCEPTED",
+              "REJECTED",
+              "REQUEST_MORE"
+            ]
+          },
+          "freshness_status": {
+            "enum": [
+              "UNKNOWN",
+              "CURRENT",
+              "STALE"
+            ]
+          },
+          "trust": {
+            "const": "EXTERNAL_UNTRUSTED_DATA"
+          }
+        }
+      }
+    },
+    "recent_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "event_type",
+          "occurred_at",
+          "summary"
+        ],
+        "properties": {
+          "event_id": {
+            "$ref": "#/$defs/server_id"
+          },
+          "event_type": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
+    },
+    "todos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "todo_id",
+          "kind",
+          "status",
+          "target_type",
+          "target_id",
+          "expires_at",
+          "prompt_summary"
+        ],
+        "properties": {
+          "todo_id": {
+            "$ref": "#/$defs/server_id"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "DONE",
+              "CANCELLED",
+              "EXPIRED"
+            ]
+          },
+          "target_type": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "target_id": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "prompt_summary": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
+    },
+    "source_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "char_budget",
+        "used_chars",
+        "truncations"
+      ],
+      "properties": {
+        "char_budget": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "used_chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "section",
+              "omitted_count",
+              "reason"
+            ],
+            "properties": {
+              "section": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "omitted_count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "reason": {
+                "enum": [
+                  "BUDGET",
+                  "SENSITIVITY",
+                  "DISABLED",
+                  "SUPERSEDED"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "data_handling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contains_raw_user_text",
+        "contains_sensitive_info",
+        "excluded_sensitive_count",
+        "notice"
+      ],
+      "properties": {
+        "contains_raw_user_text": {
+          "type": "boolean"
+        },
+        "contains_sensitive_info": {
+          "type": "boolean"
+        },
+        "excluded_sensitive_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notice": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "opening": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "questioning_method",
+        "questioning_method_label",
+        "questioning_method_instruction",
+        "opening_mode",
+        "max_questions"
+      ],
+      "properties": {
+        "questioning_method": {
+          "enum": [
+            "clarify",
+            "taste",
+            "scope",
+            "tradeoff",
+            "redteam",
+            "diagnostic",
+            "socratic",
+            "scaffold",
+            "feynman",
+            "transfer",
+            "opinion",
+            "concept",
+            "decision",
+            "design",
+            "exploration",
+            "general",
+            "custom",
+            "handoff",
+            "coach"
+          ]
+        },
+        "questioning_method_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "questioning_method_instruction": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "opening_mode": {
+          "enum": [
+            "anchor_then_expand",
+            "opening_set"
+          ]
+        },
+        "max_questions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        }
+      }
+    },
+    "question_relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from_question_id",
+          "to_question_id",
+          "relation",
+          "short_label"
+        ],
+        "properties": {
+          "from_question_id": {
+            "type": "string"
+          },
+          "to_question_id": {
+            "type": "string"
+          },
+          "relation": {
+            "type": "string"
+          },
+          "short_label": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "learning_strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "instruction"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "tagline": {
+          "type": "string"
+        },
+        "best_for": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "loop": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "instruction": {
+          "type": "string"
+        },
+        "signal_schema": {
+          "type": "object"
+        },
+        "context_state": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "server_id": {
+      "type": "string",
+      "pattern": "^[a-z]{1,12}_[0-9a-f]{32}$"
+    },
+    "why_asked": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purpose",
+        "wanted_info",
+        "helps_with"
+      ],
+      "properties": {
+        "purpose": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "wanted_info": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "helps_with": {
+          "type": "string",
+          "maxLength": 300
+        }
+      }
+    },
+    "workspace_id": {
+      "type": "string",
+      "pattern": "^ws_[A-Za-z0-9_]{1,64}$"
+    }
+  }
+}

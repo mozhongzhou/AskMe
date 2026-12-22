@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://askme.local/schemas/result-artifact.v1.schema.json",
+  "title": "AskMe Result Artifact v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "result_artifact_id", "task_id", "result_request_id",
+    "snapshot_id", "version_no", "status", "graph_revision", "graph_hash",
+    "task_revision", "content_json", "source_refs_json", "created_at"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "result_artifact_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "task_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "result_request_id": { "$ref": "https://askme.local/schemas/askme-common.v1.schema.json#/$defs/server_id" },
+    "snapshot_id": { "type": "string", "pattern": "^snap_[0-9a-f]{32}$" },
+    "version_no": { "type": "integer", "minimum": 1 },
+    "status": { "enum": ["GENERATING", "READY", "FAILED", "SUPERSEDED"] },
+    "graph_revision": { "type": "integer", "minimum": 0 },
+    "graph_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "task_revision": { "type": "integer", "minimum": 0 },
+    "content_json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_restatement", "evidence_supported", "user_preferences",
+        "user_constraints", "assumptions", "open_questions",
+        "conflicts_and_conditions", "recommendations", "next_steps",
+        "sources_and_versions"
+      ],
+      "properties": {
+        "task_restatement": { "type": "string", "maxLength": 4000 },
+        "evidence_supported": { "type": "array", "items": { "type": "string" } },
+        "user_preferences": { "type": "array", "items": { "type": "string" } },
+        "user_constraints": { "type": "array", "items": { "type": "string" } },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "open_questions": { "type": "array", "items": { "type": "string" } },
+        "conflicts_and_conditions": { "type": "array", "items": { "type": "string" } },
+        "recommendations": { "type": "array", "items": { "type": "string" } },
+        "next_steps": { "type": "array", "items": { "type": "string" } },
+        "sources_and_versions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "content_markdown": { "type": ["string", "null"], "maxLength": 200000 },
+    "source_refs_json": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(answer|analysis|info_version):[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$" }
+    },
+    "created_by_analysis_id": { "type": ["string", "null"], "pattern": "^ana_[0-9a-f]{32}$" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "superseded_at": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

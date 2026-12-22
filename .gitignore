@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv*/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+coverage.xml
+htmlcov/
+
+# Local runtime / user data
+.askme/
+runtime/
+scratch/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+auth.json
+shared_nous_auth.json
+*.pem
+*.key
+*.p12
+
+# Local-only privacy wordlist used by scripts/privacy_scan.py
+.privacy-words.local
+
+# Internal development records, evidence and local working notes
+# (kept locally; not part of the public release)
+docs/internal/
+docs/history/
+docs/**/evidence/
+docs/**/screenshots/
+tests/ui/artifacts/
+tests/ui/**/screenshots/
+*.log
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp

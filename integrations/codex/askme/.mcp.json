@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "askme": {
+      "command": "python",
+      "args": [
+        "scripts/askme_mcp.py"
+      ],
+      "cwd": ".",
+      "env": {
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}

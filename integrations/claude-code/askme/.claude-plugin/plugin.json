@@ -1,0 +1,14 @@
+{
+  "name": "askme",
+  "version": "0.3.0-rc.1",
+  "description": "AskMe 谋定而后动访谈工作台：在 Claude Code 中打开 Panel、领取并提交 AskMe Work Item（通用 MCP Host）。",
+  "author": {
+    "name": "mozhongzhou"
+  },
+  "keywords": [
+    "askme",
+    "interview",
+    "planning",
+    "workflow"
+  ]
+}
