@@ -4,7 +4,7 @@ The workbench is a zero-build frontend under `src/askme/web/`: plain HTML, CSS, 
 
 ## Files and load order
 
-`src/askme/web/workbench.html` loads assets in dependency order with a shared cache-busting version (`?v=7.61` at the time of writing; all assets must use the same version, checked by contract tests and `scripts/docs_check.py`):
+`src/askme/web/workbench.html` loads assets in dependency order with a shared cache-busting version (`?v=7.62` at the time of writing; all assets must use the same version, checked by contract tests and `scripts/docs_check.py`):
 
 1. `workbench.css`
 2. `i18n/runtime.js` (head) — loads locale dictionaries and exposes `window.AskMeI18n`

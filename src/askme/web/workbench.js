@@ -389,7 +389,8 @@
     if (side === "left") S.leftCollapsed = !!collapsed;
     else S.rightCollapsed = !!collapsed;
     try { localStorage.setItem(side === "left" ? "askme.leftCollapsed" : "askme.rightCollapsed", collapsed ? "1" : "0"); } catch (_) { /* ignore */ }
-      // Stage width changed; re-center the graph after the CSS column transition.
+    applyPanelCollapse();
+    // Stage width changed; re-center the graph after the CSS column transition.
     setTimeout(() => { try { fitGraph(); } catch (_) { /* ignore */ } }, 220);
   }
 

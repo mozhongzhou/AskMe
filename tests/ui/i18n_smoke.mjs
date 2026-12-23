@@ -141,6 +141,97 @@ async function openFocus() {
     check("language toggle present on English page", toggleEn && toggleEn.text.trim() === "中文", JSON.stringify(toggleEn));
     check("html lang is en", (await evalJs("document.documentElement.lang")) === "en");
 
+    // 1b. Side panel collapse/expand (regression: state used to update only localStorage)
+    const panelState = () => evalJs(`(() => {
+      const layout = document.getElementById('task-layout');
+      const side = document.querySelector('aside.task-side');
+      const shelf = document.querySelector('aside.info-shelf');
+      const lt = document.getElementById('btn-toggle-left');
+      const rt = document.getElementById('btn-toggle-right');
+      const hidden = (el) => !el || getComputedStyle(el).display === 'none' || el.getBoundingClientRect().width === 0;
+      return {
+        leftClass: layout.classList.contains('left-collapsed'),
+        rightClass: layout.classList.contains('right-collapsed'),
+        sideHidden: hidden(side), shelfHidden: hidden(shelf),
+        ltActive: lt.classList.contains('active'), ltAria: lt.getAttribute('aria-expanded'), ltTitle: lt.title,
+        rtActive: rt.classList.contains('active'), rtAria: rt.getAttribute('aria-expanded'), rtTitle: rt.title,
+        lsLeft: localStorage.getItem('askme.leftCollapsed'),
+        lsRight: localStorage.getItem('askme.rightCollapsed'),
+      };
+    })()`);
+    const clickId = async (id) => {
+      await evalJs(`document.getElementById(${JSON.stringify(id)}).click()`);
+      await sleep(250);
+    };
+    const p0 = await panelState();
+    check("panels start expanded", !p0.leftClass && !p0.rightClass && !p0.sideHidden && !p0.shelfHidden, JSON.stringify(p0));
+    check("left toggle starts expanded", p0.ltActive && p0.ltAria === "true" && p0.ltTitle === "Collapse left task panel", JSON.stringify([p0.ltActive, p0.ltAria, p0.ltTitle]));
+    check("right toggle starts expanded", p0.rtActive && p0.rtAria === "true" && p0.rtTitle === "Collapse right info panel", JSON.stringify([p0.rtActive, p0.rtAria, p0.rtTitle]));
+
+    await clickId("btn-toggle-left");
+    const p1 = await panelState();
+    check("topbar left toggle collapses immediately", p1.leftClass && p1.sideHidden, JSON.stringify([p1.leftClass, p1.sideHidden, p1.sideHidden ? "hidden" : "visible"]));
+    check("left toggle reflects collapsed state", !p1.ltActive && p1.ltAria === "false" && p1.ltTitle === "Expand left task panel", JSON.stringify([p1.ltActive, p1.ltAria, p1.ltTitle]));
+    check("left collapse persists to localStorage", p1.lsLeft === "1", String(p1.lsLeft));
+    await clickId("btn-toggle-left");
+    const p2 = await panelState();
+    check("topbar left toggle expands again", !p2.leftClass && !p2.sideHidden && p2.ltActive && p2.ltAria === "true" && p2.ltTitle === "Collapse left task panel", JSON.stringify(p2));
+
+    await clickId("btn-collapse-left");
+    const p3 = await panelState();
+    check("sidebar left collapse button collapses immediately", p3.leftClass && p3.sideHidden && !p3.ltActive && p3.ltAria === "false", JSON.stringify(p3));
+    await clickId("btn-toggle-left");
+    const p4 = await panelState();
+    check("left expands again after sidebar collapse", !p4.leftClass && !p4.sideHidden && p4.ltActive && p4.ltAria === "true", JSON.stringify(p4));
+
+    await clickId("btn-toggle-right");
+    const p5 = await panelState();
+    check("topbar right toggle collapses immediately", p5.rightClass && p5.shelfHidden, JSON.stringify([p5.rightClass, p5.shelfHidden]));
+    check("right toggle reflects collapsed state", !p5.rtActive && p5.rtAria === "false" && p5.rtTitle === "Expand right info panel", JSON.stringify([p5.rtActive, p5.rtAria, p5.rtTitle]));
+    check("right collapse persists to localStorage", p5.lsRight === "1", String(p5.lsRight));
+    await clickId("btn-toggle-right");
+    const p6 = await panelState();
+    check("topbar right toggle expands again", !p6.rightClass && !p6.shelfHidden && p6.rtActive && p6.rtAria === "true" && p6.rtTitle === "Collapse right info panel", JSON.stringify(p6));
+
+    await clickId("btn-collapse-right");
+    const p7 = await panelState();
+    check("sidebar right collapse button collapses immediately", p7.rightClass && p7.shelfHidden && !p7.rtActive && p7.rtAria === "false", JSON.stringify(p7));
+    await clickId("btn-toggle-right");
+    const p8 = await panelState();
+    check("right expands again after sidebar collapse", !p8.rightClass && !p8.shelfHidden && p8.rtActive && p8.rtAria === "true", JSON.stringify(p8));
+
+    // 1c. Workspace folder collapse/expand in the left sidebar
+    const wsFolderState = () => evalJs(`(() => {
+      const group = Array.from(document.querySelectorAll('.ws-group')).find(g => g.querySelector('.task-item')) || document.querySelector('.ws-group');
+      if (!group) return null;
+      const btn = group.querySelector('button.ws-folder');
+      const children = group.querySelector('.ws-children');
+      const item = children.querySelector('.task-item');
+      return {
+        ariaExpanded: btn.getAttribute('aria-expanded'),
+        chev: (btn.querySelector('.ws-chev') || {}).textContent || '',
+        hidden: children.hidden,
+        visible: !!(item && item.getBoundingClientRect().width > 0),
+      };
+    })()`);
+    const clickWsFolder = async () => {
+      await evalJs(`(() => {
+        const group = Array.from(document.querySelectorAll('.ws-group')).find(g => g.querySelector('.task-item')) || document.querySelector('.ws-group');
+        const btn = group && group.querySelector('button.ws-folder');
+        if (btn) btn.click();
+        return !!btn;
+      })()`);
+      await sleep(150);
+    };
+    const w0 = await wsFolderState();
+    check("workspace folder starts expanded", w0 && w0.ariaExpanded === "true" && !w0.hidden && w0.visible, JSON.stringify(w0));
+    await clickWsFolder();
+    const w1 = await wsFolderState();
+    check("workspace folder collapses on click", w1 && w1.ariaExpanded === "false" && w1.hidden && w1.chev === "▸" && !w1.visible, JSON.stringify(w1));
+    await clickWsFolder();
+    const w2 = await wsFolderState();
+    check("workspace folder expands on click again", w2 && w2.ariaExpanded === "true" && !w2.hidden && w2.visible, JSON.stringify(w2));
+
     // 2. Focus modal + draft in English
     await openFocus();
     const enFocusTitle = await evalJs("document.getElementById('focus-title').innerText");
