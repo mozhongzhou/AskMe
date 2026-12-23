@@ -14,7 +14,7 @@ Do not change the script load order in `src/askme/web/workbench.html`:
 6. `workbench-learning.js`
 7. `workbench.js`
 
-All CSS/JS references share one cache-busting query version (`?v=7.61` currently). When changing any asset, bump the version everywhere in `workbench.html` and keep it consistent; `tests/contracts/test_frontend_assets.py` and `scripts/docs_check.py` verify this.
+All CSS/JS references share one cache-busting query version (`?v=7.62` currently). When changing any asset, bump the version everywhere in `workbench.html` and keep it consistent; `tests/contracts/test_frontend_assets.py` and `scripts/docs_check.py` verify this.
 
 The legacy `index.html`, `app.js`, `style.css`, and `workbench-i18n.js` files were removed; `/legacy` returns 404.
 
@@ -60,4 +60,4 @@ uv run python scripts/check_i18n.py
 
 For UI behavior changes, run a browser smoke using a temporary `ASKME_HOME` and a free port; never reuse the user's real data directory. Stop the temporary server and clean up afterwards. See [manual-testing.md](manual-testing.md).
 
-The optional real-browser i18n smoke lives at `tests/ui/run_i18n_smoke.py` (drives `tests/ui/i18n_smoke.mjs` through headless Edge/Chromium via CDP, with a temporary data directory and free port). It requires Node.js ≥ 22 (it uses the global `WebSocket`). It checks English/Chinese UI labels, `?lang`/localStorage detection, language toggle reload, focus modal, draft persistence, and that user-content sentinel words are never rewritten.
+The optional real-browser i18n smoke lives at `tests/ui/run_i18n_smoke.py` (drives `tests/ui/i18n_smoke.mjs` through headless Edge/Chromium via CDP, with a temporary data directory and free port). It requires Node.js ≥ 22 (it uses the global `WebSocket`). It checks English/Chinese UI labels, `?lang`/localStorage detection, language toggle reload, side panel collapse/expand, workspace folder collapse/expand, focus modal, draft persistence, and that user-content sentinel words are never rewritten.
