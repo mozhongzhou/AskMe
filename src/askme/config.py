@@ -9,7 +9,9 @@ dropped or coerced.
 
 from __future__ import annotations
 
+import ntpath
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -292,11 +294,53 @@ class Config:
         return f"http://{host}:{self.port}"
 
 
+_MSYS_DRIVE_PATH = re.compile(r"^/([A-Za-z])(?:/(.*))?$")
+
+
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
+def _msys_drive_path(text: str) -> str | None:
+    """Map a Git-Bash/MSYS path (``/c/Users/me``) to a Windows one (``C:/Users/me``)."""
+    match = _MSYS_DRIVE_PATH.match(text)
+    if match is None:
+        return None
+    drive, tail = match.group(1), match.group(2)
+    return f"{drive.upper()}:/{tail or ''}"
+
+
+def resolve_data_dir_path(raw: str, *, windows: bool | None = None) -> Path:
+    """Parse a data-directory path (``--home``, ``ASKME_HOME``, ``storage.data_dir``).
+
+    Git-Bash/MSYS hands out POSIX-style paths such as ``/c/Users/me/.askme``. On
+    Windows that string is a root-relative path without a drive (``\\c\\Users\\me``),
+    which ``Path`` silently resolves against the *current drive* — the daemon would
+    create its data under ``C:\\c\\Users\\me`` instead of ``C:\\Users\\me``. Convert
+    the MSYS form on Windows, and refuse any other drive-less rooted path instead
+    of guessing which drive was meant.
+    """
+    if windows is None:
+        windows = _is_windows()
+    text = raw.strip()
+    if windows:
+        converted = _msys_drive_path(text)
+        if converted is not None:
+            text = converted
+        drive, rest = ntpath.splitdrive(text)
+        if not drive and rest[:1] in ("\\", "/"):
+            raise ConfigError(
+                f"data dir path has no drive letter: {raw!r}; "
+                "use a Windows path such as C:/Users/<you>/.askme"
+            )
+    return Path(text).expanduser()
+
+
 def default_data_dir(env: Mapping[str, str] | None = None) -> Path:
     env = os.environ if env is None else env
     custom = env.get("ASKME_HOME")
     if custom:
-        return Path(custom).expanduser()
+        return resolve_data_dir_path(custom)
     return Path.home() / ".askme"
 
 
@@ -338,7 +382,7 @@ def load_config(
             sources[key] = "override"
 
     data_dir_raw = str(values.get("storage.data_dir") or "").strip()
-    data_dir = Path(data_dir_raw).expanduser() if data_dir_raw else default_data_dir(env)
+    data_dir = resolve_data_dir_path(data_dir_raw) if data_dir_raw else default_data_dir(env)
 
     _cross_validate(values)
     return Config(values=values, data_dir=data_dir, config_path=config_path, sources=sources)

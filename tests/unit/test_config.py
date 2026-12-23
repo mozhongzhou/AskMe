@@ -1,8 +1,15 @@
 import logging
+from pathlib import Path
 
 import pytest
 
-from askme.config import Config, load_config, load_config_from_dict
+from askme.config import (
+    Config,
+    default_data_dir,
+    load_config,
+    load_config_from_dict,
+    resolve_data_dir_path,
+)
 from askme.errors import ConfigError
 from askme import ids, logging_utils, timeutil
 from askme.errors import AskMeError
@@ -114,3 +121,30 @@ def test_error_serialization():
     err = AskMeError("boom", details={"k": "v"})
     assert err.to_dict()["code"] == err.code
     assert err.to_dict()["details"] == {"k": "v"}
+
+
+def test_resolve_data_dir_path_accepts_git_bash_msys_paths_on_windows():
+    # Git-Bash passes /c/Users/me; on Windows that is root-relative (\\c\\Users\\me)
+    # unless it is converted to a real drive path.
+    assert resolve_data_dir_path("/c/Users/me/.askme", windows=True) == Path("C:/Users/me/.askme")
+    assert resolve_data_dir_path("/D/askme", windows=True) == Path("D:/askme")
+    assert resolve_data_dir_path("/c", windows=True) == Path("C:/")
+    assert resolve_data_dir_path("C:/Users/me/.askme", windows=True) == Path("C:/Users/me/.askme")
+
+
+def test_resolve_data_dir_path_keeps_posix_paths_on_posix():
+    assert resolve_data_dir_path("/c/Users/me/.askme", windows=False) == Path("/c/Users/me/.askme")
+    assert resolve_data_dir_path("/home/me/.askme", windows=False) == Path("/home/me/.askme")
+
+
+def test_resolve_data_dir_path_rejects_drive_less_paths_on_windows():
+    for raw in ("/home/me/.askme", "/c2/askme", "\\askme", "/"):
+        with pytest.raises(ConfigError):
+            resolve_data_dir_path(raw, windows=True)
+
+
+def test_askme_home_env_uses_windows_path_resolution(monkeypatch):
+    monkeypatch.setattr("askme.config._is_windows", lambda: True)
+    assert default_data_dir({"ASKME_HOME": "/c/Users/me/.askme"}) == Path("C:/Users/me/.askme")
+    with pytest.raises(ConfigError):
+        default_data_dir({"ASKME_HOME": "/home/me/.askme"})
