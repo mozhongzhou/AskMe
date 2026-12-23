@@ -324,19 +324,29 @@ def main() -> int:
             [str(cli), "serve"], cwd=str(work), env=env_home,
             stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT,
         )
+        stopped_by_us = False
         try:
             health = _wait_health(port, version, serve)
             print(f"serve: /healthz ok (status={health.get('status')}, version={health.get('version')})")
         finally:
             _stop_daemon(cli, home, work, port)
-            if serve.poll() is None:
+            # `askme stop` returns once /healthz is unreachable, but uvicorn may
+            # still be finishing graceful shutdown (WAL checkpoint + lock release).
+            try:
+                serve.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                stopped_by_us = True
                 serve.terminate()
                 try:
                     serve.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     serve.kill()
+                    try:
+                        serve.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        pass
             logf.close()
-        if serve.returncode not in (0, None):
+        if not stopped_by_us and serve.returncode not in (0, None):
             text = log_path.read_text(encoding="utf-8", errors="replace")[-2000:]
             raise SystemExit(f"askme serve exited with {serve.returncode}:\n{text}")
 
