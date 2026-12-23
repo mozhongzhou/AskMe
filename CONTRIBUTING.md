@@ -42,6 +42,18 @@ Development logs, stage reports, review evidence, screenshots, and session hando
 
 ## Pull requests
 
+`main` is protected: every change must go through a pull request and pass the required checks. Direct pushes to `main`, including by administrators, are blocked. Merge commits are disabled and a linear history is required.
+
+### Workflow
+
+1. Start a short-lived branch from up-to-date `main` (for example `fix/<topic>`, `docs/<topic>`, or `feat/<topic>`).
+2. Commit your changes and push the branch.
+3. Open a pull request against `main` and describe its purpose, what changed, and how you verified it (commands and results).
+4. Wait for the three required checks to pass: `test (3.12)`, `test (3.14.6)`, and `wheel-smoke` (defined in `.github/workflows/ci.yml`).
+5. Merge with **Squash and merge**. GitHub deletes the merged branch automatically.
+
+### PR content
+
 1. Describe the purpose, affected areas, and how you verified the change (commands and results).
 2. Never include `.env`, `~/.askme`, databases, tokens, private word lists, or machine-specific absolute paths.
 3. Run the full check list above, including `uv run python scripts/privacy_scan.py` (default: tracked + untracked non-ignored workspace files), `scripts/check_i18n.py`, and `scripts/docs_check.py`.
